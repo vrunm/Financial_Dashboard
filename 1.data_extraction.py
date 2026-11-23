@@ -1,3 +1,5 @@
+import os
+
 from sec_api import ExtractorApi # https://sec-api.io/
 import pandas as pd              # for handling data
 import re                        # cleaning data
@@ -44,7 +46,7 @@ def extractor_filing(extractorApi, filing_url, section):
  
 #Set the SEC Api key
 
-extractorApi = ExtractorApi("fcb2dcbdd4fead6b697c30ec7f025e0a00cb65eb25318217be3396d0950e49e3")
+extractorApi = ExtractorApi(os.environ["SEC_API_KEY"])
        
 #Selecting the sections to extract 
 

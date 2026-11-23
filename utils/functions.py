@@ -1,68 +1,92 @@
-from utils.libraries import st, re
+import html
+
+import altair as alt
+import streamlit as st
+
+from utils.data import clean_topics, highlight_topics, word_frequencies
+
+POSITIVE = "#1C6758"
+NEGATIVE = "#AE431E"
+
+STYLE = """
+<style>
+mark.topic {background:#EAEA7F;border-radius:.33rem;padding:1.5px;color:inherit;}
+mark.topic .topic-score {font-size:12px;padding-left:6px;opacity:.5;}
+.sentiment-badge {display:inline-block;min-width:100px;color:#fff;font-size:14px;border-radius:4px;
+  padding:8px 12px;text-align:center;}
+.section-title {color:#9F8772;margin-top:1.2rem;}
+</style>
+"""
 
 
-def display_summary(summary_df, classification_df, topic_extraction_df, columns, company, year, show_topics,
-                    show_score):
+def sentiment_badge(label):
+    color = POSITIVE if label == "POSITIVE" else NEGATIVE
+    return f'<span class="sentiment-badge" style="background:{color}">{html.escape(label)}</span>'
+
+
+def show_section(row, show_topics, show_score):
+    st.markdown(f"<h4 class='section-title'>{html.escape(str(row.Section))}</h4>", unsafe_allow_html=True)
+    if show_topics:
+        body = highlight_topics(row.Summary, clean_topics(row.Topics), show_score)
+    else:
+        body = html.escape(row.Summary)
+    st.markdown(f"<p style='text-align: justify;'>{body}</p>", unsafe_allow_html=True)
+    left, right = st.columns(2)
+    left.markdown(sentiment_badge(row.Label), unsafe_allow_html=True)
+    right.markdown(f"<h5 style='text-align: right;'>{row.Score:.3f}</h5>", unsafe_allow_html=True)
+
+
+def summary_markdown(rows, company, year):
+    lines = [f"# {company} - {year}", ""]
+    for row in rows.itertuples():
+        lines += [f"## {row.Section}", row.Summary, "", f"Sentiment: {row.Label} ({row.Score:.3f})", ""]
+    return "\n".join(lines)
+
+
+def display_summary(df, sections, company, year, show_topics, show_score):
+    st.markdown(STYLE, unsafe_allow_html=True)
     col1, col2 = st.columns(2)
+    col1.markdown(f"### Company\n##### {company}")
+    col2.markdown(f"<div style='text-align:right'><h3>Year</h3><h5>{year}</h5></div>", unsafe_allow_html=True)
 
-    with col1:
-        st.markdown("<h3 style='text-align: left;'>Company</h3>", unsafe_allow_html=True)
-        st.markdown("<h5 style='text-align: left;color: #665A48;'>" + str(company) + "</h5>", unsafe_allow_html=True)
+    rows = df[(df.Company == company) & (df.Year == year) & (df.Section.isin(sections))].sort_values("Section")
+    if rows.empty:
+        st.info("No data for this selection.")
+        return
+    avg = rows.Signed.mean()
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Average sentiment", f"{avg:+.2f}")
+    m2.metric("Positive sections", int((rows.Label == "POSITIVE").sum()))
+    m3.metric("Negative sections", int((rows.Label == "NEGATIVE").sum()))
+    st.download_button("Download summary (Markdown)", summary_markdown(rows, company, year),
+                       file_name=f"{company}_{year}_summary.md".replace(" ", "_"))
+    for row in rows.itertuples():
+        show_section(row, show_topics, show_score)
 
-    with col2:
-        st.markdown("<h3 style='text-align: right;'>Year</h3>", unsafe_allow_html=True)
-        st.markdown("<h5 style='text-align: right;color: #665A48;'>" + str(year) + "</h5>", unsafe_allow_html=True)
 
-    for col in columns:
-        st.markdown("<h4 style='text-align: left; color: #9F8772;'>" + str(col) + "</h4>", unsafe_allow_html=True)
+def sentiment_trend_chart(df, color_field="Company"):
+    data = df.groupby([color_field, "Year"], as_index=False).Signed.mean()
+    return (alt.Chart(data).mark_line(point=True)
+            .encode(x=alt.X("Year:O"), y=alt.Y("Signed:Q", title="Mean signed sentiment",
+                                                 scale=alt.Scale(domain=[-1, 1])),
+                    color=color_field, tooltip=[color_field, "Year", alt.Tooltip("Signed:Q", format="+.2f")])
+            .properties(height=380))
 
-        summary_result = summary_df[(summary_df['Company'] == company) & (summary_df['Year'] == year)]
 
-        topic_extraction_result = topic_extraction_df[
-            (topic_extraction_df['Company'] == company) & (topic_extraction_df['Year'] == year)]
+def sentiment_heatmap(df):
+    return (alt.Chart(df).mark_rect()
+            .encode(x=alt.X("Year:O"), y=alt.Y("Section:N", sort=list(df.Section.cat.categories), title=None),
+                    color=alt.Color("Signed:Q", title="Signed sentiment",
+                                    scale=alt.Scale(domain=[-1, 0, 1], range=[NEGATIVE, "#F2F2F2", POSITIVE])),
+                    tooltip=["Section", "Year", "Label", alt.Tooltip("Score:Q", format=".3f")])
+            .properties(height=340))
 
-        text = summary_result.loc[summary_result.index[0], col]
 
-        topics = eval(topic_extraction_result.loc[topic_extraction_result.index[0], col])
-        topics = list(set(topics))
-
-        for topic in topics:
-            if not bool(re.search(r'\d', topic[1])) and len(topic[1]) > 3:
-                clean_topic = re.sub(r'[^\w\s]', '', topic[1])
-                if show_topics and show_score:
-                    replace_with = '<span style="background: #EAEA7F; border-radius: 0.33rem; padding: 1.5px ;">(' + clean_topic + '<span style="font-size:12px; padding-left: 8px; padding-right: 8px; opacity:0.5">' + str(
-                        round(topic[0], 1)) + '</span>)</span>'
-                    text = re.sub(clean_topic, replace_with, text, count=1)
-                elif show_topics:
-                    replace_with = '<span style="background: #EAEA7F; border-radius: 0.33rem; padding: 1.5px ;">' + clean_topic + '</span>'
-                    text = re.sub(clean_topic, replace_with, text)
-
-        if show_topics:
-            st.markdown("<p style='text-align: justify;'>" + text + "</p>", unsafe_allow_html=True)
-        else:
-            st.markdown("<p style='text-align: justify;'>" + summary_result.loc[summary_result.index[0], col] + "</p>",
-                        unsafe_allow_html=True)
-
-        classification_df = classification_df[
-            (classification_df['Company'] == company) & (classification_df['Year'] == year)]
-        sentiment = eval(classification_df.loc[classification_df.index[0], col])
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-            if sentiment['label'] == 'POSITIVE':
-                st.markdown(
-                    "<p style='width:100px ;background-color:  #1C6758; border: 0px; border-radius: 4px; box-sizing: border-box; color: #FFFFFF; font-size: 14px; line-height: 1.15; padding: 12px;text-align: center;'>" +
-                    sentiment['label'] + "</p>",
-                    unsafe_allow_html=True
-                )
-            else:
-                st.markdown(
-                    "<p style='width:100px ;background-color:  #AE431E; border: 0px; border-radius: 4px; box-sizing: border-box; color: #FFFFFF; font-size: 14px; line-height: 1.15; padding: 12px;text-align: center;'>" +
-                    sentiment['label'] + "</p>",
-                    unsafe_allow_html=True
-                )
-
-        with col2:
-            st.markdown("<h5 style='text-align: right;'>" + '%.3f' % sentiment['score'] + "</h5>",
-                        unsafe_allow_html=True)
+def keyword_bar_chart(df, top_n=15):
+    freq = word_frequencies(df, top_n)
+    if freq.empty:
+        return None
+    return (alt.Chart(freq).mark_bar(color="#9F8772")
+            .encode(x=alt.X("Score:Q", title="Summed RAKE score"), y=alt.Y("Phrase:N", sort="-x", title=None),
+                    tooltip=["Phrase", alt.Tooltip("Score:Q", format=".1f")])
+            .properties(height=24 * len(freq) + 20))

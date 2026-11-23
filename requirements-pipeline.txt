@@ -1,0 +1,11 @@
+# Only needed to re-run the numbered data/model scripts, not the dashboard.
+sec-api
+pandas
+transformers
+torch
+datasets
+evaluate
+scikit-learn
+rouge-score
+rake-nltk
+nltk

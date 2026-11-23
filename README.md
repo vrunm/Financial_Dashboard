@@ -10,17 +10,33 @@ The Financial Dashboard for Market Intelligence has been deployed on Streamlit.
 
 The app can be viewed here: [Financial Dashboard](https://vrunm-financial-dashboard-app-05vytr.streamlit.app/)
 
+## **Dashboard**
+The app has four tabs:
+- **Summaries**: section summaries for a company and year, with sentiment badges, optional keyword highlighting and a Markdown download.
+- **Sentiment Trends**: signed sentiment (positive score, or minus the negative score) by company or sector over the years, and a section-by-year heatmap.
+- **Compare**: two companies side by side.
+- **Keywords**: top keyword phrases and a search across all summaries.
+
+Run it locally:
+```
+pip install -r requirements.txt
+streamlit run app.py
+```
+Run the checks with `pip install -r requirements-dev.txt`, then `ruff check .` and `pytest`.
+
+To re-run the data pipeline (`1.` to `5.` scripts), install `requirements-pipeline.txt` and set the `SEC_API_KEY` environment variable.
+
 ## **Data**
 To extract the text from the SEC filing, the SEC’s ExtractorAPI was used. The API can extract any text section from 10-Q, 10-K, and 8-K SEC filings, and returns the extracted content in cleaned and standardized text or HTML format.
-The twelve companies for which the data has been collected as listed below organized by sector:
+The ten companies for which the data has been collected (filings for 2017 to 2021) are listed below, organized by sector:
 1. Pharmaceutical:
 Abbvie, Pfizer, Merck
 2. Technology:
 Alphabet, Meta, Microsoft
 3. Retail:
 Costco
-4. Oil and Natural Gas:
-Chevron
+4. Financial Services:
+Mastercard
 5. Food and Beverages:
 Coca Cola, Pepsico
 
@@ -28,7 +44,7 @@ The can be viewed as
 <img src="data_snap.png"> 
 
 ## **Sentiment Analysis**
-A local cross validation split was created by randomly sampling rows from the records of 12 companies across sectors like Technology, Finance, Retail and Pharma.
+A local cross validation split was created by randomly sampling rows from the records of the companies across sectors like Technology, Finance, Retail and Pharma.
 
 <a href="https://github.com/vrunm/Financial_Dashboard/blob/main/meta_10K.pdf" class="image fit" > A sample 10k report for Meta can be viewed here</a>
 
@@ -51,7 +67,7 @@ The T5, DistilPEGASUS and DistilBART models were fine-tuned for summarization. T
 
 | Model | ROUGUE-1 | ROUGUE-2 | ROUGUE-L | ROUGUE-LSUM
 | ----- | ------ | -------- | ------------------ | ------------------|
-| T5| 32.22 | 28.5 | 31.5| 31.5 | 31.5 |
+| T5| 32.22 | 28.5 | 31.5| 31.5 |
 | DistilPEGASUS | 48.32 | 34.48 |43.51| 31.50 |
 | DistilBART | 72.28 | 61.15 | 67.70 | 71 |
 
