@@ -4,6 +4,8 @@ from utils.data import (
     build_long_frame,
     clean_topics,
     highlight_topics,
+    period_label,
+    period_order,
     search_summaries,
     signed_score,
     word_frequencies,
@@ -57,3 +59,36 @@ def test_search_is_literal_and_case_insensitive():
     assert len(search_summaries(df, "RISK")) == 1
     assert len(search_summaries(df, "(")) == 0
     assert len(search_summaries(df, "")) == 0
+
+
+def make_quarterly_frames():
+    summary = pd.DataFrame({"Company": ["Meta", "Meta"], "Year": [2022, 2022], "Quarter": [1, 2],
+                            "Legal Proceedings": ["Suits filed.", None]})
+    cls = pd.DataFrame({"Company": ["Meta", "Meta"], "Year": [2022, 2022], "Quarter": [1, 2],
+                        "Legal Proceedings": ["{'label': 'NEGATIVE', 'score': 0.7}", None]})
+    top = pd.DataFrame({"Company": ["Meta", "Meta"], "Year": [2022, 2022], "Quarter": [1, 2],
+                        "Legal Proceedings": ["[(2.0, 'suits filed')]", None]})
+    return summary, cls, top
+
+
+def test_quarterly_frame_has_period_and_drops_sections_without_text():
+    df = build_long_frame(*make_quarterly_frames(), form="10-Q")
+    assert df[["Form", "Year", "Quarter", "Period", "Signed"]].to_dict("records") == [
+        {"Form": "10-Q", "Year": 2022, "Quarter": 1, "Period": "2022 Q1", "Signed": -0.7}]
+
+
+def test_annual_frame_has_quarter_zero_and_year_period():
+    df = build_long_frame(*make_frames())
+    assert set(df.Quarter) == {0} and set(df.Period) == {"2021"} and set(df.Form) == {"10-K"}
+
+
+def test_duplicate_filing_rows_are_collapsed():
+    summary, cls, top = make_frames()
+    doubled = [pd.concat([f, f], ignore_index=True) for f in (summary, cls, top)]
+    assert len(build_long_frame(*doubled)) == 2
+
+
+def test_period_label_and_order():
+    assert period_label(2021, 0) == "2021" and period_label(2021, 3) == "2021 Q3"
+    df = pd.concat([build_long_frame(*make_quarterly_frames(), form="10-Q"), build_long_frame(*make_frames())])
+    assert period_order(df) == ["2021", "2022 Q1"]

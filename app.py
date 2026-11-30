@@ -1,7 +1,9 @@
 import streamlit as st
 
+from utils.config import TICKERS
 from utils.data import load_data, search_summaries
 from utils.functions import display_summary, keyword_bar_chart, sentiment_heatmap, sentiment_trend_chart
+from utils.prices import fetch_quotes
 
 st.set_page_config(page_title="Financial Dashboard", layout="wide")
 
@@ -14,10 +16,41 @@ def load_or_stop():
         st.stop()
 
 
-def summaries_tab(df, sections):
+@st.fragment(run_every=60)
+def price_strip():
+    quotes = fetch_quotes(tuple(TICKERS.values()))
+    if not quotes:
+        st.caption("Stock prices are unavailable right now.")
+        return
+    columns = []
+    for i, (company, ticker) in enumerate(TICKERS.items()):
+        if i % 5 == 0:
+            columns = st.columns(5)
+        label = f"{company} ({ticker})"
+        if ticker not in quotes:
+            columns[i % 5].metric(label, "N/A")
+            continue
+        price, change, day = quotes[ticker]
+        delta = None if change is None else f"{change:+.2f}%"
+        columns[i % 5].metric(label, f"${price:,.2f}", delta, help=f"Price date: {day:%d %b %Y}")
+    latest = max(day for _, _, day in quotes.values())
+    st.caption(f"Yahoo Finance, may be delayed. Latest price date: {latest:%d %b %Y}. "
+               "Change is against the previous close. Refreshes every minute.")
+
+
+def summaries_tab(df):
     company = st.sidebar.selectbox("Company", sorted(df.Company.unique()))
-    years = sorted(df[df.Company == company].Year.unique(), reverse=True)
-    year = st.sidebar.selectbox("Year", years)
+    mine = df[df.Company == company]
+    form = st.sidebar.radio("Filing", sorted(mine.Form.unique()), horizontal=True, key="summary_form")
+    mine = mine[mine.Form == form]
+    year = st.sidebar.selectbox("Year", sorted(mine.Year.unique(), reverse=True))
+    mine = mine[mine.Year == year]
+    period = mine.Period.iloc[0]
+    if form == "10-Q":
+        quarter = st.sidebar.selectbox("Quarter", sorted(mine.Quarter.unique()), format_func=lambda q: f"Q{q}")
+        period = mine[mine.Quarter == quarter].Period.iloc[0]
+        mine = mine[mine.Quarter == quarter]
+    sections = [s for s in mine.Section.cat.categories if s in set(mine.Section)]
     scope = st.sidebar.radio("Summary for", ["All Sections", "Section-wise"])
     show_topics = st.sidebar.checkbox("Show Important Words")
     show_score = show_topics and st.sidebar.checkbox("Show Frequency and Co-occurrence Score")
@@ -25,10 +58,17 @@ def summaries_tab(df, sections):
     chosen = sections
     if scope == "Section-wise":
         chosen = st.multiselect("Sections", sections, default=sections[:1])
-    display_summary(df, chosen, company, year, show_topics, show_score)
+    display_summary(df, chosen, company, form, period, show_topics, show_score)
+
+
+def pick_form(df, key):
+    """Filing type radio; returns the rows of that type."""
+    form = st.radio("Filing", sorted(df.Form.unique()), horizontal=True, key=key)
+    return df[df.Form == form]
 
 
 def trends_tab(df):
+    df = pick_form(df, "trend_form")
     sectors = sorted(df.Sector.unique())
     picked = st.multiselect("Sectors", sectors, default=sectors)
     sub = df[df.Sector.isin(picked)]
@@ -42,6 +82,7 @@ def trends_tab(df):
 
 
 def compare_tab(df):
+    df = pick_form(df, "compare_form")
     companies = sorted(df.Company.unique())
     a, b = st.columns(2)
     first = a.selectbox("Company A", companies, index=0)
@@ -50,7 +91,7 @@ def compare_tab(df):
     st.altair_chart(sentiment_trend_chart(both), width="stretch")
     pivot = (both.pivot_table(index="Section", columns="Company", values="Signed", aggfunc="mean", observed=True)
              .round(2))
-    st.caption("Mean signed sentiment by section, all years")
+    st.caption("Mean signed sentiment by section, all periods")
     st.dataframe(pivot, width="stretch")
 
 
@@ -64,20 +105,20 @@ def keywords_tab(df):
     hits = search_summaries(df, query)
     if query:
         st.write(f"{len(hits)} matching section(s)")
-        for row in hits.sort_values(["Company", "Year"]).itertuples():
-            with st.expander(f"{row.Company} {row.Year} - {row.Section}"):
+        for row in hits.sort_values(["Company", "Form", "Year", "Quarter"]).itertuples():
+            with st.expander(f"{row.Company} {row.Form} {row.Period} - {row.Section}"):
                 st.write(row.Summary)
 
 
 def app():
     df = load_or_stop()
-    sections = list(df.Section.cat.categories)
     st.markdown("<h1 style='text-align: center;'>Financial Dashboard</h1>", unsafe_allow_html=True)
     st.sidebar.title("Menu")
+    price_strip()
 
     tabs = st.tabs(["Summaries", "Sentiment Trends", "Compare", "Keywords"])
     with tabs[0]:
-        summaries_tab(df, sections)
+        summaries_tab(df)
     with tabs[1]:
         trends_tab(df)
     with tabs[2]:

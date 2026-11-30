@@ -1,5 +1,5 @@
 line-length = 120
-extend-exclude = ["[0-9].*.py"]
+extend-exclude = ["[0-9].*.py", "*.ipynb"]
 
 [lint]
 select = ["E", "F", "I"]

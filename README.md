@@ -11,8 +11,10 @@ The Financial Dashboard for Market Intelligence has been deployed on Streamlit.
 The app can be viewed here: [Financial Dashboard](https://vrunm-financial-dashboard-app-05vytr.streamlit.app/)
 
 ## **Dashboard**
+A strip above the tabs shows each company's latest share price and daily change from Yahoo Finance (unofficial and possibly delayed). It refreshes every minute.
+
 The app has four tabs:
-- **Summaries**: section summaries for a company and year, with sentiment badges, optional keyword highlighting and a Markdown download.
+- **Summaries**: section summaries for a company, filing type (10-K or 10-Q), year and quarter, with sentiment badges, optional keyword highlighting and a Markdown download.
 - **Sentiment Trends**: signed sentiment (positive score, or minus the negative score) by company or sector over the years, and a section-by-year heatmap.
 - **Compare**: two companies side by side.
 - **Keywords**: top keyword phrases and a search across all summaries.
@@ -24,11 +26,18 @@ streamlit run app.py
 ```
 Run the checks with `pip install -r requirements-dev.txt`, then `ruff check .` and `pytest`.
 
-To re-run the data pipeline (`1.` to `5.` scripts), install `requirements-pipeline.txt` and set the `SEC_API_KEY` environment variable.
+To refresh the data, install `requirements-pipeline.txt` and run:
+```
+SEC_USER_AGENT="Your Name your@email.com" python 1.data_extraction.py   # download 10-K and 10-Q items from SEC EDGAR
+python 6.process_filings.py                                             # summaries, sentiment, topics (slow on CPU)
+```
+EDGAR needs a name and contact email in the User-Agent, so the extraction script reads it from `SEC_USER_AGENT`.
+Step 2 is much faster on a GPU: upload the `datasets/` folder as a Kaggle Dataset, run `kaggle_process_filings.ipynb`
+there, and copy the CSVs it produces into `datasets/final/`.
 
 ## **Data**
 To extract the text from the SEC filing, the SEC’s ExtractorAPI was used. The API can extract any text section from 10-Q, 10-K, and 8-K SEC filings, and returns the extracted content in cleaned and standardized text or HTML format.
-The ten companies for which the data has been collected (filings for 2017 to 2021) are listed below, organized by sector:
+The filings come from the free SEC EDGAR API. They cover fiscal years 2017 to 2025: the annual 10-K and the quarterly 10-Q reports for Q1 to Q3 (the fourth quarter is part of the 10-K). For a 10-Q the items are Part I Items 1 to 4 and Part II Items 1 to 6. The ten companies are listed below, organized by sector:
 1. Pharmaceutical:
 Abbvie, Pfizer, Merck
 2. Technology:

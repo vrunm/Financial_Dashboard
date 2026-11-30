@@ -1,5 +1,8 @@
 # Only needed to re-run the numbered data/model scripts, not the dashboard.
-sec-api
+requests
+beautifulsoup4
+lxml
+sentencepiece
 pandas
 transformers
 torch
