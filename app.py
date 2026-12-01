@@ -4,6 +4,7 @@ from utils.config import TICKERS
 from utils.data import load_data, search_summaries
 from utils.functions import display_summary, keyword_bar_chart, sentiment_heatmap, sentiment_trend_chart
 from utils.market_views import financials_page, news_page, portfolio_page, prices_page, rates_page
+from utils.paper_view import paper_page
 from utils.prices import fetch_quotes
 
 st.set_page_config(page_title="Financial Dashboard", layout="wide")
@@ -133,6 +134,7 @@ AREAS = {
     "Portfolio & risk": portfolio_page,
     "News & estimates": news_page,
     "Bonds & rates": rates_page,
+    "Paper trading": paper_page,
 }
 
 
