@@ -80,9 +80,11 @@ def prices_page():
             if st.checkbox(f"{days}-day moving average"):
                 lines[f"{days}-day average"] = lines[name].rolling(days).mean()
         st.altair_chart(line_chart(prices.window(lines, years), "Adjusted price (USD)"), width="stretch")
-        bars = prices.window(volume[[name]].dropna(), years).rename_axis("Date").reset_index()
+        # A fixed column name: Vega reads the dot in names like "Alphabet Inc." as nested data.
+        traded = volume[[name]].rename(columns={name: "Volume"}).dropna()
+        bars = prices.window(traded, years).rename_axis("Date").reset_index()
         st.altair_chart(alt.Chart(bars).mark_bar().encode(
-            x=alt.X("Date:T", title=None), y=alt.Y(f"{name}:Q", title="Volume")).properties(height=120),
+            x=alt.X("Date:T", title=None), y=alt.Y("Volume:Q", title="Volume")).properties(height=120),
             width="stretch")
     st.caption("Yahoo Finance (unofficial). Prices are adjusted for splits and dividends, so older values differ "
                "from the prices quoted at the time. The last point may be an unfinished trading day.")
