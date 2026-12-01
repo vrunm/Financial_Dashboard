@@ -1,4 +1,5 @@
-"""Latest stock prices from Yahoo Finance (unofficial, may be delayed). Only the cache decorator uses Streamlit."""
+"""Latest and historical prices from Yahoo Finance (unofficial, may be delayed). Only caching uses Streamlit."""
+import pandas as pd
 import streamlit as st
 import yfinance as yf
 
@@ -25,3 +26,30 @@ def fetch_quotes(tickers):
         return quotes_from_closes(data["Close"])
     except Exception:  # Yahoo can fail or rate limit; the rest of the dashboard must still load
         return {}
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def fetch_history(tickers):
+    """Full daily history with prices adjusted for splits and dividends: (close, volume), one column per ticker.
+
+    Raises when a ticker comes back empty, so a partial download is not cached or silently used.
+    """
+    data = yf.download(list(tickers), period="max", interval="1d", auto_adjust=True, progress=False, timeout=30)
+    close, volume = data["Close"], data["Volume"]
+    missing = [t for t in tickers if t not in close or close[t].dropna().empty]
+    if missing:
+        raise ValueError("No price history for: " + ", ".join(missing))
+    return close, volume
+
+
+def window(frame, years):
+    """The last `years` years of a date-indexed frame. None means everything."""
+    if years is None or frame.empty:
+        return frame
+    return frame[frame.index >= frame.index[-1] - pd.DateOffset(years=years)]
+
+
+def rebase(close):
+    """Each column set to 100 on the first day on which all columns have a price."""
+    common = close.dropna()
+    return common / common.iloc[0] * 100 if len(common) else common
