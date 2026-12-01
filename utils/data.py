@@ -75,6 +75,20 @@ def load_data():
     return df
 
 
+@st.cache_data(show_spinner=False)
+def load_full_text():
+    """{(company, year): {section: text}} for the 10-K filings that have full item text."""
+    if not os.path.exists(config.FULL_TEXT_CSV):
+        return {}
+    raw = pd.read_csv(config.FULL_TEXT_CSV).fillna("")
+    return {
+        (row["Company"], int(row["Reporting_Date"])): {
+            name: str(row[item]) for name, item in config.TENK_ITEMS.items()
+        }
+        for row in raw.to_dict("records")
+    }
+
+
 def clean_topics(topics, min_len=4):
     """Drop numeric/short phrases, strip punctuation, dedupe keeping the best score."""
     best = {}

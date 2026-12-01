@@ -14,7 +14,7 @@ The app can be viewed here: [Financial Dashboard](https://vrunm-financial-dashbo
 A strip above the tabs shows each company's latest share price and daily change from Yahoo Finance (unofficial and possibly delayed). It refreshes every minute.
 
 The app has four tabs:
-- **Summaries**: section summaries for a company, filing type (10-K or 10-Q), year and quarter, with sentiment badges, optional keyword highlighting and a Markdown download.
+- **Summaries**: section summaries for a company, filing type (10-K or 10-Q), year and quarter, with sentiment badges, optional keyword highlighting and a Markdown download. Each filing also shows the sentiment change and keyword changes from the previous period, topic mention counts (10-K filings with full text, currently 2017-2021), and an optional positive/negative grouping of sections.
 - **Sentiment Trends**: signed sentiment (positive score, or minus the negative score) by company or sector over the years, and a section-by-year heatmap.
 - **Compare**: two companies side by side.
 - **Keywords**: top keyword phrases and a search across all summaries.

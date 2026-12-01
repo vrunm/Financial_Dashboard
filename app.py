@@ -52,13 +52,14 @@ def summaries_tab(df):
         mine = mine[mine.Quarter == quarter]
     sections = [s for s in mine.Section.cat.categories if s in set(mine.Section)]
     scope = st.sidebar.radio("Summary for", ["All Sections", "Section-wise"])
+    grouped = st.sidebar.radio("Layout", ["By section", "Positive / Negative"]) == "Positive / Negative"
     show_topics = st.sidebar.checkbox("Show Important Words")
     show_score = show_topics and st.sidebar.checkbox("Show Frequency and Co-occurrence Score")
 
     chosen = sections
     if scope == "Section-wise":
         chosen = st.multiselect("Sections", sections, default=sections[:1])
-    display_summary(df, chosen, company, form, period, show_topics, show_score)
+    display_summary(df, chosen, company, form, period, show_topics, show_score, grouped)
 
 
 def pick_form(df, key):
