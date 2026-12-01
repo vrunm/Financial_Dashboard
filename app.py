@@ -3,6 +3,7 @@ import streamlit as st
 from utils.config import TICKERS
 from utils.data import load_data, search_summaries
 from utils.functions import display_summary, keyword_bar_chart, sentiment_heatmap, sentiment_trend_chart
+from utils.market_views import financials_page, news_page, portfolio_page, prices_page, rates_page
 from utils.prices import fetch_quotes
 
 st.set_page_config(page_title="Financial Dashboard", layout="wide")
@@ -111,12 +112,8 @@ def keywords_tab(df):
                 st.write(row.Summary)
 
 
-def app():
+def filings_page():
     df = load_or_stop()
-    st.markdown("<h1 style='text-align: center;'>Financial Dashboard</h1>", unsafe_allow_html=True)
-    st.sidebar.title("Menu")
-    price_strip()
-
     tabs = st.tabs(["Summaries", "Sentiment Trends", "Compare", "Keywords"])
     with tabs[0]:
         summaries_tab(df)
@@ -126,6 +123,25 @@ def app():
         compare_tab(df)
     with tabs[3]:
         keywords_tab(df)
+
+
+# Only the chosen area runs, so opening the app does not call every data source.
+AREAS = {
+    "Filing research": filings_page,
+    "Price history": prices_page,
+    "Financials & valuation": financials_page,
+    "Portfolio & risk": portfolio_page,
+    "News & estimates": news_page,
+    "Bonds & rates": rates_page,
+}
+
+
+def app():
+    st.markdown("<h1 style='text-align: center;'>Financial Dashboard</h1>", unsafe_allow_html=True)
+    st.sidebar.title("Menu")
+    area = st.sidebar.radio("Area", list(AREAS))
+    price_strip()
+    AREAS[area]()
 
 
 if __name__ == "__main__":

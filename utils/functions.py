@@ -169,7 +169,8 @@ def sentiment_trend_chart(df, color_field="Company"):
 
 def sentiment_heatmap(df):
     sections = [c for c in df.Section.cat.categories if c in set(df.Section)]
-    return (alt.Chart(df).mark_rect()
+    data = df[["Section", "Period", "Label", "Score", "Signed"]]  # the Topics lists can't be sent to a chart
+    return (alt.Chart(data).mark_rect()
             .encode(x=alt.X("Period:O", sort=period_order(df), title=None),
                     y=alt.Y("Section:N", sort=sections, title=None),
                     color=alt.Color("Signed:Q", title="Signed sentiment",
