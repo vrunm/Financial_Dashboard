@@ -3,7 +3,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from utils import fundamentals, market, prices, rates, risk
+from utils import fundamentals, market, prices, rates, risk, universe
 from utils.config import COMPANIES, TICKERS
 
 BENCHMARK = "^GSPC"
@@ -17,7 +17,11 @@ def try_fetch(what, fetch, *args):
     try:
         return fetch(*args)
     except Exception as err:  # network, rate limit or a changed response format
-        st.warning(f"{what} is unavailable right now ({type(err).__name__}). Try again later.")
+        hint = ""
+        response = getattr(err, "response", None)
+        if response is not None and response.status_code == 403 and "sec.gov" in str(response.url):
+            hint = " The SEC may be refusing the generic client name; set SEC_USER_AGENT to your name and email."
+        st.warning(f"{what} is unavailable right now ({type(err).__name__}). Try again later.{hint}")
         return None
 
 
@@ -46,20 +50,44 @@ def line_chart(frame, y_title, height=380):
             .properties(height=height))
 
 
+def pick_any_company(key):
+    """A built-in company, or any US-listed company found by ticker or name. Returns (name, ticker, cik) or None."""
+    names = list(TICKERS) + ["Other company..."]
+    choice = st.selectbox("Company", names, key=key)
+    if choice != "Other company...":
+        return choice, TICKERS[choice], COMPANIES[choice]
+    query = st.text_input("Ticker or company name", key=f"{key}_query")
+    if not query.strip():
+        return None
+    table = try_fetch("The SEC ticker list", universe.fetch_universe)
+    if table is None:
+        return None
+    found = universe.search(table, query)
+    if found.empty:
+        st.info("No US-listed company matched.")
+        return None
+    labels = [f"{r.ticker} - {r.title}" for r in found.itertuples()]
+    row = found.iloc[labels.index(st.selectbox("Match", labels, key=f"{key}_match"))]
+    return row.title, row.ticker, int(row.cik)
+
+
 def pick_company(key):
-    company = st.selectbox("Company", list(TICKERS), key=key)
-    return company, TICKERS[company]
+    """(name, ticker) of a built-in company or any other US-listed company."""
+    picked = pick_any_company(key)
+    return (None, None) if picked is None else picked[:2]
 
 
 def prices_page():
     st.header("Price history")
     picked = st.multiselect("Companies", list(TICKERS), default=["Pfizer"])
+    other = st.text_input("Other tickers (comma separated)", placeholder="NVDA, JNJ")
     period = st.radio("Period", list(PERIODS), horizontal=True)
     benchmark = st.checkbox(f"Compare with the {BENCHMARK_NAME}")
-    if not picked:
+    names = {TICKERS[c]: c for c in picked}
+    names.update({t.strip().upper(): t.strip().upper() for t in other.split(",") if t.strip()})
+    if not names:
         st.info("Pick at least one company.")
         return
-    names = {TICKERS[c]: c for c in picked}
     if benchmark:
         names[BENCHMARK] = BENCHMARK_NAME
     history = try_fetch("Price history", prices.fetch_history, tuple(names))
@@ -74,7 +102,7 @@ def prices_page():
             return
         st.altair_chart(line_chart(shown, "Rebased to 100"), width="stretch")
     else:
-        name = picked[0]
+        name = next(iter(names.values()))
         lines = pd.DataFrame({name: close[name]}).dropna()
         for days in (50, 200):
             if st.checkbox(f"{days}-day moving average"):
@@ -189,13 +217,16 @@ def peer_table():
 
 def financials_page():
     st.header("Financials and valuation")
-    company, ticker = pick_company("fin_company")
+    picked = pick_any_company("fin_company")
+    if picked is None:
+        return
+    company, ticker, cik = picked
     view = st.radio("View", ["Statements", "Ratios", "Valuation", "Peer valuation"], horizontal=True)
     if view == "Peer valuation":
         with st.spinner("Loading all companies"):
             peer_table()
         return
-    statements = try_fetch("SEC financial data", fundamentals.fetch_statements, COMPANIES[company])
+    statements = try_fetch("SEC financial data", fundamentals.fetch_statements, cik)
     if statements is None:
         return
     if statements.empty:
@@ -278,7 +309,9 @@ def show_estimates(ticker):
 
 def news_page():
     st.header("News and analyst estimates")
-    _, ticker = pick_company("news_company")
+    company, ticker = pick_company("news_company")
+    if company is None:
+        return
     view = st.radio("View", ["News", "Analyst estimates"], horizontal=True)
     if view == "Analyst estimates":
         show_estimates(ticker)
@@ -324,8 +357,10 @@ def show_series(title, mapping, years):
 
 def company_debt():
     st.subheader("Company debt from 10-K filings")
-    company, _ = pick_company("bond_company")
-    statements = try_fetch("SEC financial data", fundamentals.fetch_statements, COMPANIES[company])
+    picked = pick_any_company("bond_company")
+    if picked is None:
+        return
+    statements = try_fetch("SEC financial data", fundamentals.fetch_statements, picked[2])
     if statements is None or statements.empty:
         return
     rows = statements.loc[["Total debt", "Cash", "Interest expense"]]

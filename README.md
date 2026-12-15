@@ -1,6 +1,6 @@
-# Financial Dashboard For Annual 10K Reports
+# Financial Dashboard
 
-A financial dashboard that consolidates all of a business's critical observations in one place using the information obtained from the annual 10K Filings of the companies.
+A financial dashboard that brings filing research, market data, risk tools and company events together in one place. It started with the annual 10-K filings of ten companies and now also covers 10-Q and 8-K filings, prices, options, ownership, macro data and portfolio tools, using free data sources only.
 The financial dashboard contains:
 - **Insights and summaries** for different sections from annual corporate filings.
 - **Sentiment-based score** that measures the company's performance over a certain time period.
@@ -17,26 +17,41 @@ Pick an area in the sidebar:
 
 | Area | What it shows | Source |
 | --- | --- | --- |
-| Filing research | Summaries, sentiment, comparisons and keyword search (described below) | CSVs in `datasets/final/` |
-| Price history | Adjusted prices, moving averages, volume, comparison with the S&P 500, CSV download | Yahoo Finance |
-| Financials & valuation | Annual statements (up to six years), ratios, multiples, peer table and a simple DCF with editable assumptions | SEC XBRL; Yahoo Finance for market value |
+| Filing research | Summaries, sentiment, comparisons, keyword search, redlines between periods and ranked search with citations (described below) | CSVs in `datasets/` |
+| Company events | Recent 8-K, 10-K, 10-Q and other filings for any US-listed company, 8-K item meanings, tone of earnings releases and of a transcript you upload | SEC EDGAR |
+| Watchlist & alerts | Saved watchlist with alerts for daily price moves, new filings, sentiment drops and new risk-factor phrases | Yahoo Finance, SEC EDGAR, CSVs |
+| Price history | Adjusted prices, moving averages, volume, comparison with the S&P 500, any extra ticker, CSV download | Yahoo Finance |
+| Financials & valuation | Annual statements (up to six years), ratios, multiples, peer table and a simple DCF with editable assumptions, for any US-listed company | SEC XBRL; Yahoo Finance for market value |
 | Portfolio & risk | Return, volatility, Sharpe ratio, beta, drawdown, historical value at risk, expected shortfall and correlations | Yahoo Finance |
 | News & estimates | Headlines, price targets, recommendation counts, EPS and revenue estimates | Yahoo Finance |
+| Ownership & short interest | Insider transactions, 13F institutional and fund holders, short interest, earnings surprise history | Yahoo Finance |
+| Options | Chains, implied volatility smile and term structure, put/call ratios, Black-Scholes Greeks | Yahoo Finance |
+| Screener | Filter companies by valuation, growth, margins and filing sentiment; add any ticker | SEC XBRL, Yahoo Finance, CSVs |
+| Macro & calendars | Fed funds rate, inflation, unemployment, GDP growth, yield curve, VIX, mortgage rates, jobless claims; earnings and dividend dates | FRED; Yahoo Finance |
+| Currencies, commodities, crypto | Seven currency pairs, seven commodities and four cryptocurrencies, rebased for comparison | Yahoo Finance |
+| Portfolio lab | Upload holdings (CSV), Fama-French five-factor exposure, historical stress tests, market shock estimates and a sampled efficient frontier | Yahoo Finance; Kenneth French data library |
+| Reports & export | PDF company brief and Excel workbook | All of the above |
 | Bonds & rates | Treasury yields, corporate credit spreads and company debt | FRED; SEC XBRL |
 | Paper trading | Simulated market orders. Off by default | Alpaca paper account |
 
-None of the data sources needs an API key. Paper trading needs a free Alpaca paper account.
+None of the data sources needs an API key.
 
-### Limits
-- This is not a replacement for a Bloomberg or AlphaSense terminal.
-- It does not have prices or yields of individual company bonds.
-- Multiples use today's market value and the **last fiscal year**, not the trailing twelve months, so P/E can differ widely from other sites. The valuation page shows Yahoo's trailing P/E next to it.
-- Total debt is approximate and leaves out most leases.
-- A figure that is not found under the standard XBRL tags shows as N/A. For example, EV/EBITDA is not available for Pfizer, Merck or Alphabet.
-- Yahoo Finance access is unofficial and can break or be rate limited.
-- FRED offers only about three years of the ICE BofA spread series.
-- Before relying on or sharing this data in a public app, check each provider's terms. This includes Yahoo, ICE and Moody's.
-- Nothing here is investment advice.
+### What is and is not included
+- **2026 data.** The market pages already show data up to today. For filings, `LAST_YEAR` in `utils/config.py` now follows the calendar year, so running the data steps below picks up 2026 10-Q and 10-K filings as the SEC publishes them. The processed CSVs in the repository stop at fiscal 2025 until you run them.
+- **Any company.** Event, ownership, options, financial and price pages accept any US-listed ticker or name, found through the SEC ticker list. Filing summaries and sentiment exist only for the ten companies below.
+- **Earnings call transcripts** are not published by free sources. Upload or paste one you may use and it is scored with a word list. Earnings release (8-K item 2.02) text is scored the same way. This is a rough signal, not the fine-tuned model.
+- **Alerts** are checked when the Watchlist page opens. The app runs nothing in the background and sends no messages. The list is saved in `watchlist.json` (ignored by git), which a hosted app may lose on restart.
+- **Economic release calendar** is not included, because no free source offers one without a key. Earnings and dividend dates are included.
+- **Not available for free:** real-time tick data, premium broker research and transcripts, messaging and terminal networks. Yahoo Finance is unofficial and may be delayed or rate limited.
+- **Efficient frontier** is a sample of 5,000 random long-only portfolios, not an exact optimization, and uses past returns.
+
+### API
+A small read-only JSON API serves the companies, summaries, sentiment, passage search and financials:
+```
+pip install -r requirements-api.txt
+uvicorn api:app --port 8000
+```
+Set `API_KEY` to require an `X-API-Key` header on every endpoint except `/health`. Interactive docs are at `/docs`. Paper trading needs a free Alpaca paper account.
 
 ### SEC contact
 SEC asks automated clients to identify themselves. The app sends a generic name unless the `SEC_USER_AGENT` environment variable is set. On Streamlit, add it as a top-level secret, which Streamlit also exposes as an environment variable.
@@ -52,11 +67,13 @@ PAPER_TRADING_PASSWORD = "a long password you choose"
 Do not add these to a public deployment. The password page has no limit on login attempts.
 
 ## **Filing research**
-The filing research area has four tabs. The processed data in the repository currently covers 10-K filings for fiscal years 2017-2021. Newer 10-K and 10-Q filings appear after running the processing step below.
+The filing research area has six tabs. The processed data in the repository currently covers 10-K filings for fiscal years 2017-2021. Newer 10-K and 10-Q filings appear after running the processing step below.
 - **Summaries**: section summaries for a company, filing type (10-K or 10-Q), year and quarter, with sentiment badges, optional keyword highlighting and a Markdown download. Each filing also shows the sentiment change and keyword changes from the previous period, topic mention counts (10-K filings with full text, currently 2017-2021), and an optional positive/negative grouping of sections.
 - **Sentiment Trends**: signed sentiment (positive score, or minus the negative score) by company or sector over the years, and a section-by-year heatmap.
 - **Compare**: two companies side by side.
 - **Keywords**: top keyword phrases and a search across all summaries.
+- **Filing changes**: a word-level redline of one section (for example risk factors) between two periods, with the share of text in common and the sentences added and removed.
+- **Search**: passages from all stored filing text ranked by BM25, each result naming its company, filing, period and section. It matches words, not meaning, so related ideas in other words are not found.
 
 Run it locally:
 ```
@@ -64,6 +81,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 Run the checks with `pip install -r requirements-dev.txt`, then `ruff check .` and `pytest`.
+Pages that read the SEC site (company lookup, earnings releases) need `SEC_USER_AGENT` set to your name and email, or the SEC may refuse the request.
 
 To refresh the data, install `requirements-pipeline.txt` and run:
 ```

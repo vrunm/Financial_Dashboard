@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+-r requirements.txt
+beautifulsoup4
+lxml
+openpyxl
+fpdf2

@@ -30,3 +30,10 @@ def fetch_series(series_id):
     resp = requests.get(FRED_URL, params={"id": series_id}, timeout=30)
     resp.raise_for_status()
     return parse_fred(resp.text)
+
+
+def transform(series, how):
+    """'yoy' turns a monthly index into its percent change over 12 months; anything else leaves it unchanged."""
+    if how == "yoy":
+        return (series.pct_change(12) * 100).dropna()
+    return series

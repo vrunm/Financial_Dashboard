@@ -2,10 +2,12 @@ import streamlit as st
 
 from utils.config import TICKERS
 from utils.data import load_data, search_summaries
+from utils.extra_views import assets_page, macro_page, options_page, portfolio_lab_page, screener_page
 from utils.functions import display_summary, keyword_bar_chart, sentiment_heatmap, sentiment_trend_chart
 from utils.market_views import financials_page, news_page, portfolio_page, prices_page, rates_page
 from utils.paper_view import paper_page
 from utils.prices import fetch_quotes
+from utils.research_views import changes_tab, events_page, ownership_page, reports_page, search_tab, watchlist_page
 
 st.set_page_config(page_title="Financial Dashboard", layout="wide")
 
@@ -115,7 +117,7 @@ def keywords_tab(df):
 
 def filings_page():
     df = load_or_stop()
-    tabs = st.tabs(["Summaries", "Sentiment Trends", "Compare", "Keywords"])
+    tabs = st.tabs(["Summaries", "Sentiment Trends", "Compare", "Keywords", "Filing changes", "Search"])
     with tabs[0]:
         summaries_tab(df)
     with tabs[1]:
@@ -124,15 +126,28 @@ def filings_page():
         compare_tab(df)
     with tabs[3]:
         keywords_tab(df)
+    with tabs[4]:
+        changes_tab(df)
+    with tabs[5]:
+        search_tab(df)
 
 
 # Only the chosen area runs, so opening the app does not call every data source.
 AREAS = {
     "Filing research": filings_page,
+    "Company events": events_page,
+    "Watchlist & alerts": watchlist_page,
     "Price history": prices_page,
     "Financials & valuation": financials_page,
     "Portfolio & risk": portfolio_page,
     "News & estimates": news_page,
+    "Ownership & short interest": ownership_page,
+    "Options": options_page,
+    "Screener": screener_page,
+    "Macro & calendars": macro_page,
+    "Currencies, commodities, crypto": assets_page,
+    "Portfolio lab": portfolio_lab_page,
+    "Reports & export": reports_page,
     "Bonds & rates": rates_page,
     "Paper trading": paper_page,
 }
