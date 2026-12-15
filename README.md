@@ -1,14 +1,23 @@
 # Financial Dashboard
 
-A financial dashboard that brings filing research, market data, risk tools and company events together in one place. It started with the annual 10-K filings of ten companies and now also covers 10-Q and 8-K filings, prices, options, ownership, macro data and portfolio tools, using free data sources only.
-The financial dashboard contains:
-- **Insights and summaries** for different sections from annual corporate filings.
-- **Sentiment-based score** that measures the company's performance over a certain time period.
-- Identification of **Important topics** and **Frequently occuring** words mentioned in the report. 
+A dashboard for researching public companies, built on free data. It reads SEC filings (10-K, 10-Q and 8-K) and adds market data, risk tools and portfolio analysis.
 
-The Financial Dashboard for Market Intelligence has been deployed on Streamlit.
+- **Filing research:** summaries of each filing section, a sentiment score by period, key topics and keywords, redlines between periods, and search that cites its sources.
+- **Market tools:** prices, financials and valuation, options, ownership, a screener, macro data and portfolio risk.
+- **Outputs:** a watchlist with alerts, PDF and Excel reports, and a small read-only API.
 
-The app can be viewed here: [Financial Dashboard](https://vrunm-financial-dashboard-app-05vytr.streamlit.app/)
+Live app: [Financial Dashboard](https://vrunm-financial-dashboard-app-05vytr.streamlit.app/)
+
+## **At a glance**
+| | |
+| --- | --- |
+| Stack | Python, Streamlit, pandas, Altair. Hugging Face models (DistilBERT, DistilBART) for sentiment and summaries, run offline in a batch step |
+| Data | SEC EDGAR and XBRL, FRED, Yahoo Finance (unofficial), Kenneth French data library. No paid feeds and no API keys |
+| Design | A web app that reads pre-processed CSVs plus live public data. No database, no user accounts, no stored personal data |
+| Quality | Lint and about 80 automated tests on every push (GitHub Actions); tests run without network access |
+| Intended use | Research and prototyping. Not investment advice, and not a replacement for licensed terminal data |
+
+**Limits to know about:** Yahoo Finance data is unofficial and can be delayed or rate limited. Filing summaries and sentiment cover ten companies; other pages work for any US-listed ticker. Model outputs (summaries, sentiment, tone) are aids to reading, not audited figures, so check important numbers against the filing. The password page for paper trading has no attempt limit, so keep that feature off public deployments. Alerts run only while a page is open.
 
 ## **Dashboard**
 A strip at the top of every page shows each company's latest share price and daily change from Yahoo Finance (unofficial and possibly delayed). It refreshes every minute.
