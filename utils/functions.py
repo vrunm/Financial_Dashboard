@@ -20,16 +20,16 @@ from utils.data import (
     word_frequencies,
 )
 
-POSITIVE = "#1FB574"
-NEGATIVE = "#E5484D"
+POSITIVE = "#1C8C5E"
+NEGATIVE = "#D13438"
 
 STYLE = """
 <style>
-mark.topic {background:#0F7BFF;border-radius:.33rem;padding:1.5px 3px;color:#fff;}
+mark.topic {background:#BFDBFA;border-radius:.33rem;padding:1.5px 3px;color:inherit;}
 mark.topic .topic-score {font-size:12px;padding-left:6px;opacity:.5;}
 .sentiment-badge {display:inline-block;min-width:100px;color:#fff;font-size:14px;border-radius:4px;
   padding:8px 12px;text-align:center;}
-.section-title {color:#4DA3FF;margin-top:1.2rem;}
+.section-title {color:#0B63CE;margin-top:1.2rem;}
 </style>
 """
 
@@ -174,7 +174,7 @@ def sentiment_heatmap(df):
             .encode(x=alt.X("Period:O", sort=period_order(df), title=None),
                     y=alt.Y("Section:N", sort=sections, title=None),
                     color=alt.Color("Signed:Q", title="Signed sentiment",
-                                    scale=alt.Scale(domain=[-1, 0, 1], range=[NEGATIVE, "#252B38", POSITIVE])),
+                                    scale=alt.Scale(domain=[-1, 0, 1], range=[NEGATIVE, "#FFFFFF", POSITIVE])),
                     tooltip=["Section", "Period", "Label", alt.Tooltip("Score:Q", format=".3f")])
             .properties(height=340))
 
@@ -183,7 +183,7 @@ def keyword_bar_chart(df, top_n=15):
     freq = word_frequencies(df, top_n)
     if freq.empty:
         return None
-    return (alt.Chart(freq).mark_bar(color="#0F7BFF")
+    return (alt.Chart(freq).mark_bar(color="#0B63CE")
             .encode(x=alt.X("Score:Q", title="Summed RAKE score"), y=alt.Y("Phrase:N", sort="-x", title=None),
                     tooltip=["Phrase", alt.Tooltip("Score:Q", format=".1f")])
             .properties(height=24 * len(freq) + 20))
