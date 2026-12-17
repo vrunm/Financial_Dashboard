@@ -17,7 +17,7 @@ mark.topic .topic-score {{font-size:12px;padding-left:6px;opacity:.75;}}
 .sentiment-badge {{display:inline-block;min-width:100px;color:#fff;font-size:13px;font-weight:600;
   letter-spacing:.04em;border-radius:3px;padding:6px 12px;text-align:center;}}
 [data-testid="stMainBlockContainer"] {{padding-top:3rem;}}
-.section-title {{color:{ACCENT};margin-top:1.2rem;}}
+.section-title, .section-title * {{color:{ACCENT} !important;margin-top:1.2rem;}}
 [data-testid="stMetricValue"], [data-testid="stMetricDelta"] {{font-variant-numeric:tabular-nums;}}
 </style>
 """
