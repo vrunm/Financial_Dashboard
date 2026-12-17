@@ -15,6 +15,7 @@ import streamlit as st
 
 import utils.config as config
 from utils.data import period_label
+from utils.theme import NEGATIVE_TINT, POSITIVE_TINT
 
 TOKEN = re.compile(r"[a-z0-9][a-z0-9'-]*")
 STOP = frozenset("""a an and are as at be been but by for from has have in into is it its of on or that the their
@@ -151,7 +152,7 @@ def redline_html(old, new):
             out.append(" ".join(b[j1:j2]))
             continue
         if tag in ("replace", "delete"):
-            out.append("<del style='background:#fdd'>" + " ".join(a[i1:i2]) + "</del>")
+            out.append(f"<del style='background:{NEGATIVE_TINT}'>" + " ".join(a[i1:i2]) + "</del>")
         if tag in ("replace", "insert"):
-            out.append("<ins style='background:#dfd;text-decoration:none'>" + " ".join(b[j1:j2]) + "</ins>")
+            out.append(f"<ins style='background:{POSITIVE_TINT};text-decoration:none'>" + " ".join(b[j1:j2]) + "</ins>")
     return " ".join(out)

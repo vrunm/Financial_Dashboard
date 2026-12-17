@@ -8,6 +8,7 @@ from utils.market_views import financials_page, news_page, portfolio_page, price
 from utils.paper_view import paper_page
 from utils.prices import fetch_quotes
 from utils.research_views import changes_tab, events_page, ownership_page, reports_page, search_tab, watchlist_page
+from utils.theme import STYLE
 
 st.set_page_config(page_title="Financial Dashboard", layout="wide")
 
@@ -35,8 +36,10 @@ def price_strip():
             columns[i % 5].metric(label, "N/A")
             continue
         price, change, day = quotes[ticker]
-        delta = None if change is None else f"{change:+.2f}%"
-        columns[i % 5].metric(label, f"${price:,.2f}", delta, help=f"Price date: {day:%d %b %Y}")
+        delta = None if change is None else f"{round(change, 2) + 0.0:+.2f}%"  # + 0.0 avoids "-0.00%"
+        flat = change is not None and round(change, 2) == 0
+        columns[i % 5].metric(label, f"${price:,.2f}", delta, delta_color="off" if flat else "normal",
+                              delta_arrow="off" if flat else "auto", help=f"Price date: {day:%d %b %Y}")
     latest = max(day for _, _, day in quotes.values())
     st.caption(f"Yahoo Finance, may be delayed. Latest price date: {latest:%d %b %Y}. "
                "Change is against the previous close. Refreshes every minute.")
@@ -154,7 +157,8 @@ AREAS = {
 
 
 def app():
-    st.markdown("<h1 style='text-align: center;'>Financial Dashboard</h1>", unsafe_allow_html=True)
+    st.markdown(STYLE, unsafe_allow_html=True)
+    st.title("Financial Dashboard")
     st.sidebar.title("Menu")
     area = st.sidebar.radio("Area", list(AREAS))
     price_strip()

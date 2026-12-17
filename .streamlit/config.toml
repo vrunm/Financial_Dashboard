@@ -1,9 +1,35 @@
+# Colors for green, red and gray must match utils/theme.py.
 [theme]
 base = "light"
-primaryColor = "#0B63CE"
-backgroundColor = "#EAF2FC"
-secondaryBackgroundColor = "#D6E6F8"
-textColor = "#10233D"
-linkColor = "#0B63CE"
-borderColor = "#B8D0EA"
-chartCategoricalColors = ["#0B63CE", "#1C8C5E", "#E08A00", "#D13438", "#6B5BD6", "#128CA0"]
+primaryColor = "#0B5CAD"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F5F8"
+textColor = "#0F1B2D"
+linkColor = "#0B5CAD"
+borderColor = "#D5DBE3"
+greenColor = "#0E7A45"
+greenTextColor = "#0E7A45"
+greenBackgroundColor = "#E5F4EC"
+redColor = "#C62F36"
+redTextColor = "#C62F36"
+redBackgroundColor = "#FBE9EA"
+grayColor = "#5B6675"
+grayTextColor = "#5B6675"
+grayBackgroundColor = "#EEF0F3"
+baseFontSize = 15
+baseRadius = "0.25rem"
+metricValueFontSize = "1.5rem"
+headingFontSizes = ["1.7rem", "1.4rem", "1.2rem"]
+showWidgetBorder = true
+dataframeBorderColor = "#D5DBE3"
+dataframeHeaderBackgroundColor = "#E9EDF3"
+# No red or green here: in this app they mean down and up.
+chartCategoricalColors = ["#0B5CAD", "#B45309", "#6D4BC3", "#0E7490", "#A21C72", "#334155", "#3B82F6", "#8A6D00", "#7C2D12", "#64748B"]
+chartSequentialColors = ["#DCE9F8", "#C3D8F2", "#A7C5EC", "#8AB1E4", "#6C9CDB", "#4F87D0", "#3572C2", "#215EAD", "#144B8F", "#0B3A70"]
+
+[theme.sidebar]
+primaryColor = "#4DA3FF"
+backgroundColor = "#0B1F3A"
+secondaryBackgroundColor = "#17304F"
+textColor = "#E8EEF6"
+borderColor = "#35527A"

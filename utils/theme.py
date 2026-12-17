@@ -1,0 +1,23 @@
+"""Colors with a fixed meaning. .streamlit/config.toml repeats green, red and gray."""
+
+POSITIVE = "#0E7A45"  # up
+NEGATIVE = "#C62F36"  # down
+NEUTRAL = "#5B6675"
+NEUTRAL_LIGHT = "#C9CFD8"  # heatmap midpoint: must stay visible on white
+ACCENT = "#0B5CAD"
+HIGHLIGHT = "#FFE58F"  # keyword hits and the marker for your own portfolio
+TEXT = "#0F1B2D"
+POSITIVE_TINT = "#D5EFE0"
+NEGATIVE_TINT = "#F8DADC"
+
+STYLE = f"""
+<style>
+mark.topic {{background:{HIGHLIGHT};border-radius:2px;padding:1px 3px;color:{TEXT};}}
+mark.topic .topic-score {{font-size:12px;padding-left:6px;opacity:.75;}}
+.sentiment-badge {{display:inline-block;min-width:100px;color:#fff;font-size:13px;font-weight:600;
+  letter-spacing:.04em;border-radius:3px;padding:6px 12px;text-align:center;}}
+[data-testid="stMainBlockContainer"] {{padding-top:3rem;}}
+.section-title {{color:{ACCENT};margin-top:1.2rem;}}
+[data-testid="stMetricValue"], [data-testid="stMetricDelta"] {{font-variant-numeric:tabular-nums;}}
+</style>
+"""
