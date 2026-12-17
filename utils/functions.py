@@ -19,11 +19,23 @@ from utils.data import (
     period_order,
     word_frequencies,
 )
-from utils.theme import ACCENT, NEGATIVE, NEUTRAL, NEUTRAL_LIGHT, POSITIVE
+
+POSITIVE = "#1C8C5E"
+NEGATIVE = "#D13438"
+
+STYLE = """
+<style>
+mark.topic {background:#BFDBFA;border-radius:.33rem;padding:1.5px 3px;color:inherit;}
+mark.topic .topic-score {font-size:12px;padding-left:6px;opacity:.5;}
+.sentiment-badge {display:inline-block;min-width:100px;color:#fff;font-size:14px;border-radius:4px;
+  padding:8px 12px;text-align:center;}
+.section-title {color:#0B63CE;margin-top:1.2rem;}
+</style>
+"""
 
 
 def sentiment_badge(label):
-    color = {"POSITIVE": POSITIVE, "NEGATIVE": NEGATIVE}.get(label, NEUTRAL)
+    color = POSITIVE if label == "POSITIVE" else NEGATIVE
     return f'<span class="sentiment-badge" style="background:{color}">{html.escape(label)}</span>'
 
 
@@ -104,6 +116,7 @@ def summary_markdown(rows, company, period, form):
 
 
 def display_summary(df, sections, company, form, period, show_topics, show_score, grouped=False):
+    st.markdown(STYLE, unsafe_allow_html=True)
     col1, col2 = st.columns(2)
     col1.markdown(f"### Company\n##### {company}")
     col2.markdown(f"<div style='text-align:right'><h3>{html.escape(form)}</h3><h5>{html.escape(period)}</h5></div>",
@@ -161,8 +174,7 @@ def sentiment_heatmap(df):
             .encode(x=alt.X("Period:O", sort=period_order(df), title=None),
                     y=alt.Y("Section:N", sort=sections, title=None),
                     color=alt.Color("Signed:Q", title="Signed sentiment",
-                                    scale=alt.Scale(domain=[-1, 0, 1], range=[NEGATIVE, NEUTRAL_LIGHT, POSITIVE],
-                                                    interpolate="rgb")),
+                                    scale=alt.Scale(domain=[-1, 0, 1], range=[NEGATIVE, "#FFFFFF", POSITIVE])),
                     tooltip=["Section", "Period", "Label", alt.Tooltip("Score:Q", format=".3f")])
             .properties(height=340))
 
@@ -171,7 +183,7 @@ def keyword_bar_chart(df, top_n=15):
     freq = word_frequencies(df, top_n)
     if freq.empty:
         return None
-    return (alt.Chart(freq).mark_bar(color=ACCENT)
+    return (alt.Chart(freq).mark_bar(color="#0B63CE")
             .encode(x=alt.X("Score:Q", title="Summed RAKE score"), y=alt.Y("Phrase:N", sort="-x", title=None),
                     tooltip=["Phrase", alt.Tooltip("Score:Q", format=".1f")])
             .properties(height=24 * len(freq) + 20))
