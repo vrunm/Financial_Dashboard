@@ -9,6 +9,7 @@ from utils.config import COMMODITIES, CRYPTO, FX_PAIRS, MACRO_SERIES, STRESS_WIN
 from utils.data import load_data
 from utils.market_views import BENCHMARK, BENCHMARK_NAME, PERIODS, line_chart, percent, series_frame, try_fetch
 from utils.research_views import pick_any_company
+from utils.theme import HIGHLIGHT, TEXT
 
 
 def options_page():
@@ -259,9 +260,14 @@ def frontier_tab(returns, weights):
         Label="Lowest volatility"), current])
     base = alt.Chart(cloud.sample(min(len(cloud), 2000), random_state=0)).mark_circle(size=12, opacity=0.4).encode(
         x=alt.X("Volatility:Q", axis=alt.Axis(format="%")), y=alt.Y("Return:Q", axis=alt.Axis(format="%")),
-        color=alt.Color("Sharpe:Q", scale=alt.Scale(scheme="viridis")))
-    points = alt.Chart(marks).mark_point(size=120, filled=True, color="red").encode(
-        x="Volatility:Q", y="Return:Q", tooltip=["Label", alt.Tooltip("Return:Q", format=".1%"),
+        color=alt.Color("Sharpe:Q", legend=alt.Legend(title="Sharpe")))
+    points = alt.Chart(marks).mark_point(
+        size=160, filled=True, opacity=1, stroke=TEXT, strokeWidth=1.5).encode(
+        x="Volatility:Q", y="Return:Q",
+        fill=alt.Fill("Label:N", title=None, scale=alt.Scale(domain=list(marks.Label),
+                                                            range=[HIGHLIGHT, "#FFFFFF", TEXT])),
+        shape=alt.Shape("Label:N", title=None),
+        tooltip=["Label", alt.Tooltip("Return:Q", format=".1%"),
                                                alt.Tooltip("Volatility:Q", format=".1%")])
     st.altair_chart((base + points).properties(height=360), width="stretch")
     best_weights = pd.DataFrame({"Highest Sharpe": cloud.loc[best, names],
