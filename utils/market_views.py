@@ -13,6 +13,16 @@ PERIODS = {"1 year": 1, "3 years": 3, "5 years": 5, "10 years": 10, "All": None}
 RATIO_NUMBERS = ["Current ratio", "Debt / equity", "Interest coverage"]
 
 
+MEASURES = """- **Total return:** the gain or loss over the whole period.
+- **Annualized return:** the yearly rate that adds up to the total return.
+- **Volatility:** how widely returns swing. Higher means a bumpier ride.
+- **Sharpe ratio:** return above the risk-free rate for each unit of volatility. Higher is better.
+- **Sortino ratio:** like Sharpe, but only counts the swings downward. Higher is better.
+- **Max drawdown:** the biggest fall from a high point before recovering.
+- **Hit rate:** the share of months that ended with a gain.
+- **Beta:** how strongly it moves with the index. 1 means about as much as the index."""
+
+
 def try_fetch(what, fetch, *args):
     """Run a fetch. On failure show why and return None, so the rest of the page still loads."""
     try:
@@ -297,6 +307,10 @@ def portfolio_page():
          for name, s in stats.items()}, index=list(stats["Portfolio"])), width="stretch")
     growth = pd.DataFrame({"Portfolio": (1 + portfolio).cumprod() * 100,
                            BENCHMARK_NAME: (1 + returns[BENCHMARK_NAME]).cumprod() * 100})
+    with st.expander("What these measures mean"):
+        st.markdown(MEASURES + """
+- **Value at risk:** on 19 days out of 20 in this period, the one-day loss was no bigger than this.
+- **Expected shortfall:** the average loss on the worst 1 day in 20.""")
     st.altair_chart(line_chart(growth, "Growth of 100"), width="stretch")
     st.markdown("**Correlation of daily returns**")
     st.dataframe(returns.corr().round(2), width="stretch")

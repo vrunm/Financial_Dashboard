@@ -5,7 +5,7 @@ import streamlit as st
 from utils import backtest, prices, risk, world
 from utils.config import TICKERS
 from utils.market import escape_markdown
-from utils.market_views import line_chart, percent, try_fetch
+from utils.market_views import MEASURES, line_chart, percent, try_fetch
 
 # List name -> (symbols, main quote currency, index symbol, index name)
 UNIVERSES = {
@@ -18,6 +18,15 @@ UNIVERSES = {
 RULES = {"Momentum": "Buys the stocks that rose most over the past twelve months, leaving out the latest month.",
          "Mean reversion": "Buys the stocks that fell most last month.",
          "Seasonality": "Buys the stocks with the best average return in the coming calendar month, in earlier years."}
+HOW_IT_WORKS = """A **backtest** replays a trading rule over past prices to show what would have happened if you had
+followed it. Here, once a month, the rule picks some stocks from the list, buys them in equal amounts, and holds
+them until the next month.
+
+Compare the result with two things:
+- **Equal weight, same list:** holding every stock in the list. If the rule does not beat this, picking added nothing.
+- **The index:** the market as a whole.
+
+A good past result does not mean the rule will work in future."""
 # Extra history before the test, mostly so seasonality has earlier years to learn from.
 WARMUP_YEARS = 10
 
@@ -40,6 +49,8 @@ def members(name, extra):
 def backtest_page():
     st.header("Strategy lab")
     st.caption("Replays a monthly rule over past prices. This shows what would have happened, not what will.")
+    with st.expander("What is this and how do I read it?"):
+        st.markdown(HOW_IT_WORKS)
     name = st.selectbox("Stocks", list(UNIVERSES))
     extra = st.text_input("Add US tickers (comma separated)") if UNIVERSES[name][1] == "USD" else ""
     symbols, other = members(name, extra)
@@ -101,6 +112,9 @@ def show_results(name, symbols, other, rule, years, top, cost, risk_free):
     table = {label: [("N/A" if s.get(k) is None else f"{s[k]:.2f}") if k in plain else percent(s.get(k)) for k in rows]
              for label, s in stats.items()}
     st.dataframe(pd.DataFrame(table, index=rows), width="stretch")
+    with st.expander("What these measures mean"):
+        st.markdown(MEASURES + "\n- **Turnover per year:** how much of the portfolio is replaced each year. "
+                    "More turnover means more trading cost.")
     growth = pd.DataFrame({label: (1 + r).cumprod() * 10_000 for label, r in series.items()})
     st.altair_chart(line_chart(growth, "Value of 10,000"), width="stretch")
     st.altair_chart(line_chart((growth / growth.cummax().clip(lower=10_000) - 1) * 100, "Fall from peak %", 220),

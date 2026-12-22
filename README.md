@@ -169,6 +169,21 @@ PAPER_TRADING_PASSWORD = "a long password you choose"
 ```
 Do not add these to a public deployment. The password page has no limit on login attempts.
 
+### What the measures mean
+| Measure | Meaning |
+| --- | --- |
+| Total and annualized return | The gain over the whole period, and the yearly rate that adds up to it |
+| Volatility | How widely returns swing |
+| Sharpe ratio | Return above the risk-free rate for each unit of volatility. Higher is better |
+| Sortino ratio | Like Sharpe, but only counts downward swings |
+| Max drawdown | The biggest fall from a high point before recovering |
+| Hit rate | The share of months that ended with a gain |
+| Turnover | How much of a strategy's portfolio is replaced each year |
+| Beta | How strongly returns move with the index |
+| Value at risk and expected shortfall | The loss exceeded on 1 day in 20, and the average loss on those days |
+
+A backtest replays a trading rule over past prices. It shows what would have happened, not what will.
+
 ## **API**
 A read-only JSON API over the same data:
 ```
@@ -202,6 +217,14 @@ Run the checks with `pip install -r requirements-dev.txt`, then `ruff check .` a
 | `WATCHLIST_PATH` | Where the watchlist is saved |
 | `API_KEY` | Protects the API |
 | `ALPACA_*`, `PAPER_TRADING_PASSWORD` | Paper trading |
+
+**On Streamlit Community Cloud:**
+1. At [share.streamlit.io](https://share.streamlit.io), create an app from this repository, branch `main`, main file `app.py`. Packages are installed from `requirements.txt`.
+2. Under the app's **Settings → Secrets**, add your contact line so the SEC accepts filing downloads:
+```toml
+SEC_USER_AGENT = "Your Name your@email.com"
+```
+3. Each push to `main` redeploys the app. If a change does not show, choose **Reboot** in the app's menu.
 
 ## **Refreshing the filing data**
 Install `requirements-pipeline.txt`, then:
