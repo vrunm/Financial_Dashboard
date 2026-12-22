@@ -4,7 +4,8 @@ import pandas as pd
 import streamlit as st
 
 from utils import fundamentals, market, prices, rates, risk, universe
-from utils.config import COMPANIES, TICKERS
+from utils.config import COMPANIES, INDICES, TICKERS
+from utils.europe import DAX, FTSE_100, currency
 
 BENCHMARK = "^GSPC"
 BENCHMARK_NAME = "S&P 500"
@@ -80,16 +81,18 @@ def pick_company(key):
 def prices_page():
     st.header("Price history")
     picked = st.multiselect("Companies", list(TICKERS), default=["Pfizer"])
+    europe = {**{f"{n} (DAX)": t for n, t in DAX.items()}, **{f"{n} (FTSE 100)": t for n, t in FTSE_100.items()}}
+    picked_europe = st.multiselect("DAX and FTSE 100 companies", list(europe))
     other = st.text_input("Other tickers (comma separated)", placeholder="NVDA, JNJ")
     period = st.radio("Period", list(PERIODS), horizontal=True)
-    benchmark = st.checkbox(f"Compare with the {BENCHMARK_NAME}")
+    benchmarks = st.multiselect("Compare with an index", list(INDICES))
     names = {TICKERS[c]: c for c in picked}
+    names.update({europe[c]: c for c in picked_europe})
     names.update({t.strip().upper(): t.strip().upper() for t in other.split(",") if t.strip()})
     if not names:
         st.info("Pick at least one company.")
         return
-    if benchmark:
-        names[BENCHMARK] = BENCHMARK_NAME
+    names.update({INDICES[i]: i for i in benchmarks})
     history = try_fetch("Price history", prices.fetch_history, tuple(names))
     if history is None:
         return
@@ -102,12 +105,14 @@ def prices_page():
             return
         st.altair_chart(line_chart(shown, "Rebased to 100"), width="stretch")
     else:
-        name = next(iter(names.values()))
+        ticker, name = next(iter(names.items()))
+        unit = "points" if ticker in INDICES.values() else currency(ticker)
         lines = pd.DataFrame({name: close[name]}).dropna()
         for days in (50, 200):
             if st.checkbox(f"{days}-day moving average"):
                 lines[f"{days}-day average"] = lines[name].rolling(days).mean()
-        st.altair_chart(line_chart(prices.window(lines, years), "Adjusted price (USD)"), width="stretch")
+        title = f"Adjusted price ({unit})" if unit else "Adjusted price"
+        st.altair_chart(line_chart(prices.window(lines, years), title), width="stretch")
         # A fixed column name: Vega reads the dot in names like "Alphabet Inc." as nested data.
         traded = volume[[name]].rename(columns={name: "Volume"}).dropna()
         bars = prices.window(traded, years).rename_axis("Date").reset_index()
@@ -115,7 +120,9 @@ def prices_page():
             x=alt.X("Date:T", title=None), y=alt.Y("Volume:Q", title="Volume")).properties(height=120),
             width="stretch")
     st.caption("Yahoo Finance (unofficial). Prices are adjusted for splits and dividends, so older values differ "
-               "from the prices quoted at the time. The last point may be an unfinished trading day.")
+               "from the prices quoted at the time. The last point may be an unfinished trading day. Each series is in "
+               "its own currency (London shares mostly in pence) with no exchange rate conversion. The DAX counts "
+               "reinvested dividends, but the S&P 500 and FTSE 100 do not.")
     st.download_button("Download prices (CSV)", prices.window(close, years).to_csv(), file_name="prices.csv")
 
 

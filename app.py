@@ -148,7 +148,7 @@ AREAS = {
     "Options": options_page,
     "Screener": screener_page,
     "Macro & calendars": macro_page,
-    "Currencies, commodities, crypto": assets_page,
+    "Indices, FX, commodities, crypto": assets_page,
     "Portfolio lab": portfolio_lab_page,
     "Reports & export": reports_page,
     "Bonds & rates": rates_page,

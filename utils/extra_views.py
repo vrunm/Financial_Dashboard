@@ -5,7 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from utils import market, options, portfolio_tools, prices, rates, risk, screener, universe
-from utils.config import COMMODITIES, CRYPTO, FX_PAIRS, MACRO_SERIES, STRESS_WINDOWS, TICKERS
+from utils.config import COMMODITIES, CRYPTO, FX_PAIRS, INDICES, MACRO_SERIES, STRESS_WINDOWS, TICKERS
 from utils.data import load_data
 from utils.market_views import BENCHMARK, BENCHMARK_NAME, PERIODS, line_chart, percent, series_frame, try_fetch
 from utils.research_views import pick_any_company
@@ -144,8 +144,8 @@ def calendar_view():
 
 
 def assets_page():
-    st.header("Currencies, commodities and crypto")
-    groups = {"Currencies": FX_PAIRS, "Commodities": COMMODITIES, "Crypto": CRYPTO}
+    st.header("Indices, currencies, commodities and crypto")
+    groups = {"Stock indices": INDICES, "Currencies": FX_PAIRS, "Commodities": COMMODITIES, "Crypto": CRYPTO}
     group = st.radio("Group", list(groups), horizontal=True)
     mapping = groups[group]
     picked = st.multiselect("Series", list(mapping), default=list(mapping)[:3])
@@ -164,7 +164,8 @@ def assets_page():
     shown = prices.rebase(windowed) if len(names) > 1 else windowed
     st.altair_chart(line_chart(shown, "Rebased to 100" if len(names) > 1 else "Price"), width="stretch")
     st.caption("Yahoo Finance (unofficial). Futures prices are for the front contract and jump when it rolls. "
-               "Currency quotes are as Yahoo lists them, for example USD/JPY is yen per dollar.")
+               "Currency quotes are as Yahoo lists them, for example USD/JPY is yen per dollar. "
+               "Index levels are points; the DAX counts reinvested dividends, the S&P 500 and FTSE 100 do not.")
 
 
 def portfolio_lab_page():

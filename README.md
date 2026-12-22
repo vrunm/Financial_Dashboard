@@ -29,7 +29,7 @@ Pick an area in the sidebar:
 | Filing research | Summaries, sentiment, comparisons, keyword search, redlines between periods and ranked search with citations (described below) | CSVs in `datasets/` |
 | Company events | Recent 8-K, 10-K, 10-Q and other filings for any US-listed company, 8-K item meanings, tone of earnings releases and of a transcript you upload | SEC EDGAR |
 | Watchlist & alerts | Saved watchlist with alerts for daily price moves, new filings, sentiment drops and new risk-factor phrases | Yahoo Finance, SEC EDGAR, CSVs |
-| Price history | Adjusted prices, moving averages, volume, comparison with the S&P 500, any extra ticker, CSV download | Yahoo Finance |
+| Price history | Adjusted prices, moving averages, volume, DAX and FTSE 100 companies, comparison with the S&P 500, DAX or FTSE 100, any extra ticker, CSV download | Yahoo Finance |
 | Financials & valuation | Annual statements (up to six years), ratios, multiples, peer table and a simple DCF with editable assumptions, for any US-listed company | SEC XBRL; Yahoo Finance for market value |
 | Portfolio & risk | Return, volatility, Sharpe ratio, beta, drawdown, historical value at risk, expected shortfall and correlations | Yahoo Finance |
 | News & estimates | Headlines, price targets, recommendation counts, EPS and revenue estimates | Yahoo Finance |
@@ -37,7 +37,7 @@ Pick an area in the sidebar:
 | Options | Chains, implied volatility smile and term structure, put/call ratios, Black-Scholes Greeks | Yahoo Finance |
 | Screener | Filter companies by valuation, growth, margins and filing sentiment; add any ticker | SEC XBRL, Yahoo Finance, CSVs |
 | Macro & calendars | Fed funds rate, inflation, unemployment, GDP growth, yield curve, VIX, mortgage rates, jobless claims; earnings and dividend dates | FRED; Yahoo Finance |
-| Currencies, commodities, crypto | Seven currency pairs, seven commodities and four cryptocurrencies, rebased for comparison | Yahoo Finance |
+| Indices, FX, commodities, crypto | S&P 500, DAX and FTSE 100 levels, seven currency pairs, seven commodities and four cryptocurrencies, rebased for comparison | Yahoo Finance |
 | Portfolio lab | Upload holdings (CSV), Fama-French five-factor exposure, historical stress tests, market shock estimates and a sampled efficient frontier | Yahoo Finance; Kenneth French data library |
 | Reports & export | PDF company brief and Excel workbook | All of the above |
 | Bonds & rates | Treasury yields, corporate credit spreads and company debt | FRED; SEC XBRL |
@@ -47,6 +47,7 @@ None of the data sources needs an API key.
 
 ### What is and is not included
 - **2026 data.** The market pages already show data up to today. For filings, `LAST_YEAR` in `utils/config.py` now follows the calendar year, so running the data steps below picks up 2026 10-Q and 10-K filings as the SEC publishes them. The processed CSVs in the repository stop at fiscal 2025 until you run them.
+- **German and UK companies.** DAX and FTSE 100 members are on the Price history page, and the three indices are also on the Indices page. Prices are in local currency (London shares mostly in pence) with no conversion. These companies do not file 10-K or 10-Q reports with the SEC, so filing research, financials, valuation and the screener do not cover them. The member lists are a snapshot from 22 December 2026 in `utils/europe.py`.
 - **Any company.** Event, ownership, options, financial and price pages accept any US-listed ticker or name, found through the SEC ticker list. Filing summaries and sentiment exist only for the ten companies below.
 - **Earnings call transcripts** are not published by free sources. Upload or paste one you may use and it is scored with a word list. Earnings release (8-K item 2.02) text is scored the same way. This is a rough signal, not the fine-tuned model.
 - **Alerts** are checked when the Watchlist page opens. The app runs nothing in the background and sends no messages. The list is saved in `watchlist.json` (ignored by git), which a hosted app may lose on restart.
