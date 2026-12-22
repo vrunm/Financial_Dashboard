@@ -1,5 +1,6 @@
 import streamlit as st
 
+from utils.backtest_views import backtest_page
 from utils.config import TICKERS
 from utils.data import load_data, search_summaries
 from utils.extra_views import assets_page, macro_page, options_page, portfolio_lab_page, screener_page
@@ -159,6 +160,7 @@ AREAS = {
     "Macro & calendars": macro_page,
     "Indices, FX, commodities, crypto": assets_page,
     "Portfolio lab": portfolio_lab_page,
+    "Strategy lab": backtest_page,
     "Reports & export": reports_page,
     "Bonds & rates": rates_page,
     "Paper trading": paper_page,

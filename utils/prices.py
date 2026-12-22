@@ -59,6 +59,21 @@ def fetch_history(tickers):
     return close, volume
 
 
+@st.cache_data(ttl=3600, show_spinner=False, max_entries=8)
+def fetch_closes(tickers, start):
+    """(adjusted closes from `start`, symbols with no data). For long lists, where one bad symbol must not stop
+    the rest. Raises when nothing comes back."""
+    data = yf.download(list(tickers), start=start, interval="1d", auto_adjust=True, progress=False, timeout=60)
+    close = data["Close"].dropna(axis=1, how="all").dropna(how="all")
+    if close.empty:
+        raise ValueError("No price history came back.")
+    for ticker in close.columns:
+        first = history_start(ticker)
+        if first:
+            close.loc[close.index < first, ticker] = None
+    return close, [t for t in tickers if t not in close]
+
+
 def window(frame, years):
     """The last `years` years of a date-indexed frame. None means everything."""
     if years is None or frame.empty:

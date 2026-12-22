@@ -2,7 +2,7 @@
 
 DAX, FTSE 100, Straits Times Index and KOSPI 200 members, taken from the Wikipedia index pages on 22 December
 2026. Membership changes a few times a year, so update the lists from those pages when it does. The SEC-based
-pages do not cover these listings, so they appear on price pages only.
+pages do not cover these listings, so they appear on the price pages and the Strategy lab only.
 """
 
 DAX = {

@@ -291,7 +291,7 @@ def portfolio_page():
         st.info(str(err))
         return
     st.write(f"{returns.index[0]:%d %b %Y} to {returns.index[-1]:%d %b %Y}")
-    plain = ("Sharpe ratio", "Beta")
+    plain = ("Sharpe ratio", "Sortino ratio", "Beta")
     st.dataframe(pd.DataFrame(
         {name: [("N/A" if v is None else f"{v:.2f}") if k in plain else percent(v) for k, v in s.items()]
          for name, s in stats.items()}, index=list(stats["Portfolio"])), width="stretch")

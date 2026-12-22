@@ -31,6 +31,15 @@ def max_drawdown(returns):
     return float((wealth / wealth.cummax() - 1).min())
 
 
+def hit_rate(returns):
+    """Share of months with a gain, leaving out months spent wholly in cash. None without dates."""
+    if not isinstance(returns.index, pd.DatetimeIndex):
+        return None
+    monthly = (1 + returns).groupby(returns.index.to_period("M")).prod() - 1
+    active = monthly[monthly != 0]
+    return float((active > 0).mean()) if len(active) else None
+
+
 def risk_summary(returns, benchmark, risk_free=0.0, confidence=0.95):
     """Fractions, not percent. VaR and expected shortfall are one-day historical losses as positive numbers."""
     if len(returns) < 20:
@@ -39,6 +48,9 @@ def risk_summary(returns, benchmark, risk_free=0.0, confidence=0.95):
     total = float((1 + returns).prod() - 1)
     volatility = float(returns.std() * np.sqrt(TRADING_DAYS))
     excess = float(returns.mean() * TRADING_DAYS - risk_free)
+    # Downside deviation: shortfalls below the risk-free rate, averaged over all days.
+    shortfall = np.minimum(returns - risk_free / TRADING_DAYS, 0)
+    downside = float(np.sqrt((shortfall ** 2).mean() * TRADING_DAYS))
     cutoff = float(returns.quantile(1 - confidence))
     variance = float(benchmark.var())
     return {
@@ -46,6 +58,8 @@ def risk_summary(returns, benchmark, risk_free=0.0, confidence=0.95):
         "Annualized return": (1 + total) ** (1 / years) - 1,
         "Annualized volatility": volatility,
         "Sharpe ratio": excess / volatility if volatility > 0 else None,
+        "Sortino ratio": excess / downside if downside > 0 else None,
+        "Hit rate (months up)": hit_rate(returns),
         "Beta": float(returns.cov(benchmark)) / variance if variance > 0 else None,
         "Max drawdown": max_drawdown(returns),
         "Value at risk": max(-cutoff, 0.0),

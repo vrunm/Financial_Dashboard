@@ -3,7 +3,9 @@
 A dashboard for researching public companies, built on free data. It reads SEC filings (10-K, 10-Q and 8-K) and adds market data, risk tools and portfolio analysis.
 
 - **Filing research:** summaries of each filing section, a sentiment score by period, key topics and keywords, redlines between periods, and search that cites its sources.
-- **Market tools:** prices, financials and valuation, options, ownership, a screener, macro data and portfolio risk.
+- **Any US company:** load its 10-K and 10-Q filings from EDGAR, compare periods, and search them by words and meaning, with optional cited answers.
+- **Market tools:** prices, annual, quarterly and trailing financials, valuation, options, ownership, a screener, macro data and portfolio risk.
+- **Strategy lab:** backtests of momentum, mean reversion and seasonality rules.
 - **Markets outside the US:** prices for DAX, FTSE 100, Straits Times and KOSPI 200 companies.
 - **Outputs:** a watchlist with alerts, PDF and Excel reports, and a small read-only API.
 
@@ -35,6 +37,8 @@ Live app: [Financial Dashboard](https://vrunm-financial-dashboard-app-05vytr.str
 | --- | --- |
 | 10-K summaries and sentiment | Ten companies (below), fiscal 2017-2021. Alphabet has no 2017 filing |
 | 10-Q summaries and sentiment | AbbVie, Merck and Pfizer, 2017 Q1 to 2025 Q3; Alphabet, 2017 Q1 to 2022 Q1 |
+| Filing text, changes and search | Any company that files 10-K and 10-Q reports, loaded on request |
+| Backtests | The ten companies plus US tickers you add, DAX, FTSE 100, Straits Times and KOSPI 200 |
 | Company events, financials, valuation, options, ownership, news, reports | Any US-listed company the data source covers |
 | Price history | Any Yahoo Finance symbol, with pickers for the ten companies, 40 DAX, 100 FTSE 100, 30 Straits Times and 200 KOSPI 200 companies |
 | Index levels | S&P 500, DAX, FTSE 100, Straits Times, KOSPI |
@@ -107,7 +111,7 @@ Figures from XBRL data for companies that report under US GAAP tags: up to six f
 - **Peer valuation:** the same multiples for the ten companies side by side.
 
 ### Portfolio & risk
-Pick holdings from the ten companies and enter weights. Shows total and annualized return, volatility, Sharpe ratio, beta, maximum drawdown, one-day 95% value at risk and expected shortfall, each next to the S&P 500, with a growth chart and a correlation table. Weights are treated as rebalanced daily, with no fees or taxes.
+Pick holdings from the ten companies and enter weights. Shows total and annualized return, volatility, Sharpe and Sortino ratios, monthly hit rate, beta, maximum drawdown, one-day 95% value at risk and expected shortfall, each next to the S&P 500, with a growth chart and a correlation table. Weights are treated as rebalanced daily, with no fees or taxes.
 
 ### News & estimates
 Yahoo Finance headlines, price targets, recommendation counts, and EPS and revenue estimates.
@@ -138,6 +142,14 @@ MSFT,20
 - **Factor exposure:** regression on the five Fama-French factors, with alpha, R-squared and t-statistics.
 - **Stress tests:** returns over the 2008 crisis, 2011 downgrade, late 2018, the COVID crash and 2022, plus estimated moves for market falls of 10, 20 and 30% using beta.
 - **Efficient frontier:** 5,000 random long-only portfolios, marking the highest Sharpe ratio, the lowest volatility and yours.
+
+### Strategy lab
+Backtests three monthly rules on the ten companies (plus US tickers you add), DAX, FTSE 100, Straits Times or KOSPI 200 lists:
+- **Momentum:** the best returns over the past twelve months, leaving out the latest month.
+- **Mean reversion:** the biggest falls in the latest month.
+- **Seasonality:** the best average return in the coming calendar month, using earlier years only.
+
+The chosen number of stocks is bought in equal amounts at the close after each month-end signal, with a trading cost you set. Results show return, volatility, Sharpe, Sortino, max drawdown, monthly hit rate, turnover and beta, next to an equal-weight holding of the same list and the market index. The lists are today's members, so results are flattered by survivorship bias.
 
 ### Reports & export
 For one company: a PDF brief (price, latest filing sentiment and summaries, key financials, alerts) and an Excel workbook (statements, ratios, filing summaries).
@@ -217,7 +229,7 @@ Both scripts skip filings already processed, so they can be stopped and run agai
 - Model outputs (summaries, sentiment, tone) are aids to reading, not audited figures. Summaries can contain statements that are not in the filing, so check anything important against the source.
 - Most filing text is cut to 6,000 characters per section, so long sections are summarized, compared and searched in part. Research any company reads whole sections.
 - Written answers use Claude Opus 5.6, which needs 30-day data retention on the Anthropic account. Server-side refusal fallbacks are on.
-- Companies outside the US have price data only. Filing research, financials, valuation, the screener, news, ownership and options pages do not have pickers for them.
+- Companies outside the US have price data and backtests only. Filing research, financials, valuation, the screener, news, ownership and options pages do not have pickers for them.
 - Free sources do not provide call transcripts, an economic release calendar, real-time ticks or broker research.
 - A hosted app may lose the watchlist on restart.
 
