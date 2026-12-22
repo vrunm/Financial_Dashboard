@@ -10,6 +10,12 @@ TEXT = "#0F1B2D"
 POSITIVE_TINT = "#D5EFE0"
 NEGATIVE_TINT = "#F8DADC"
 
+def change_color(value):
+    """CSS color for a change: green up, red down, gray when it shows as 0.00 or is missing."""
+    shown = round(value, 2) if value == value else 0  # NaN is not equal to itself
+    return f"color: {POSITIVE if shown > 0 else NEGATIVE if shown < 0 else NEUTRAL}"
+
+
 STYLE = f"""
 <style>
 mark.topic {{background:{HIGHLIGHT};border-radius:2px;padding:1px 3px;color:{TEXT};}}

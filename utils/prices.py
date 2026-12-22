@@ -30,6 +30,16 @@ def fetch_quotes(tickers):
         return {}
 
 
+@st.cache_data(ttl=60, show_spinner=False)
+def fetch_index_quote(ticker):
+    """(level, percent change against the previous close or None), for symbols that have no daily history."""
+    info = yf.Ticker(ticker).info
+    level, previous = info.get("regularMarketPrice"), info.get("previousClose")
+    if not level:
+        raise ValueError(f"Yahoo returned no level for {ticker}.")
+    return level, (level / previous - 1) * 100 if previous else None
+
+
 @st.cache_data(ttl=3600, show_spinner=False)
 def fetch_history(tickers):
     """Full daily history with prices adjusted for splits and dividends: (close, volume), one column per ticker.

@@ -5,11 +5,11 @@ import pandas as pd
 import streamlit as st
 
 from utils import market, options, portfolio_tools, prices, rates, risk, screener, universe
-from utils.config import COMMODITIES, CRYPTO, FX_PAIRS, INDICES, MACRO_SERIES, STRESS_WINDOWS, TICKERS
+from utils.config import COMMODITIES, CRYPTO, CRYPTO_INDICES, FX_PAIRS, INDICES, MACRO_SERIES, STRESS_WINDOWS, TICKERS
 from utils.data import load_data
 from utils.market_views import BENCHMARK, BENCHMARK_NAME, PERIODS, line_chart, percent, series_frame, try_fetch
 from utils.research_views import pick_any_company
-from utils.theme import HIGHLIGHT, TEXT
+from utils.theme import HIGHLIGHT, TEXT, change_color
 
 
 def options_page():
@@ -143,11 +143,46 @@ def calendar_view():
     st.caption("Yahoo Finance (unofficial). Dates can move; a blank means Yahoo has none.")
 
 
+def index_board():
+    """Latest level and daily move of every index, whatever is picked below."""
+    for column, (name, ticker) in zip(st.columns(len(INDICES)), INDICES.items()):
+        try:  # one at a time, so one index failing does not hide the others
+            values = prices.fetch_history((ticker,))[0][ticker].dropna()
+        except Exception:  # yfinance raises many error types
+            values = pd.Series(dtype=float)
+        if len(values) < 2:
+            column.metric(name, "N/A")
+            continue
+        change = round((values.iloc[-1] / values.iloc[-2] - 1) * 100, 2) + 0.0  # + 0.0 avoids "-0.00%"
+        column.metric(name, f"{values.iloc[-1]:,.2f}", f"{change:+.2f}%", delta_color="normal" if change else "off",
+                      help=f"As of {values.index[-1]:%d %b %Y}")
+    st.caption("Change against the previous close; the latest day may be unfinished. Green is up and red is down "
+               "for every market, including KOSPI, where Korean screens usually show up in red and down in blue.")
+
+
+def crypto_index_board():
+    """Latest level and daily move of the Bitcoin and XRP indices."""
+    for column, (name, ticker) in zip(st.columns(len(CRYPTO_INDICES)), CRYPTO_INDICES.items()):
+        try:
+            level, change = prices.fetch_index_quote(ticker)
+        except Exception:  # yfinance raises many error types
+            column.metric(name, "N/A")
+            continue
+        delta = None if change is None else f"{round(change, 2) + 0.0:+.2f}%"
+        column.metric(name, f"{level:,.4f}" if level < 10 else f"{level:,.2f}", delta)
+    st.caption("Index levels in US dollars or points, with the change against the previous close. "
+               "Yahoo has no history for these, so they are not in the chart below.")
+
+
 def assets_page():
     st.header("Indices, currencies, commodities and crypto")
     groups = {"Stock indices": INDICES, "Currencies": FX_PAIRS, "Commodities": COMMODITIES, "Crypto": CRYPTO}
     group = st.radio("Group", list(groups), horizontal=True)
     mapping = groups[group]
+    if group == "Stock indices":
+        index_board()
+    elif group == "Crypto":
+        crypto_index_board()
     picked = st.multiselect("Series", list(mapping), default=list(mapping)[:3])
     period = st.radio("Period", list(PERIODS), horizontal=True, index=1, key="assets_period")
     if not picked:
@@ -160,7 +195,9 @@ def assets_page():
     windowed = prices.window(close, PERIODS[period])
     summary = pd.DataFrame({"Last": windowed.ffill().iloc[-1],
                             "Change over period %": (windowed.ffill().iloc[-1] / windowed.bfill().iloc[0] - 1) * 100})
-    st.dataframe(summary.round(4), width="stretch")
+    change = "Change over period %"
+    st.dataframe(summary.style.format({"Last": "{:,.4f}", change: "{:+.2f}"}, na_rep="N/A")
+                 .apply(lambda column: column.map(change_color), subset=[change]), width="stretch")
     shown = prices.rebase(windowed) if len(names) > 1 else windowed
     st.altair_chart(line_chart(shown, "Rebased to 100" if len(names) > 1 else "Price"), width="stretch")
     st.caption("Yahoo Finance (unofficial). Futures prices are for the front contract and jump when it rolls. "

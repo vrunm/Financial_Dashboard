@@ -110,7 +110,7 @@ Filter by market cap, P/E, price to sales and book, EV/EBITDA, free cash flow yi
 - **Calendar (Yahoo):** next earnings, ex-dividend and dividend payment dates for the ten companies.
 
 ### Indices, FX, commodities, crypto
-The five index levels, seven currency pairs, seven commodities (front-month futures) and four cryptocurrencies, with the change over the chosen period and a rebased chart.
+The five index levels, seven currency pairs, seven commodities (front-month futures) and four cryptocurrencies, with the change over the chosen period and a rebased chart. The indices view also shows each index's latest level and daily change. The crypto view does the same for two Bitcoin indices (CoinDesk, S&P) and the CoinDesk XRP benchmark, which Yahoo gives no history for. Green is up and red is down for every market, including Korea, where local screens usually use red for up and blue for down.
 
 ### Portfolio lab
 Upload a CSV with a `ticker` column and a `weight`, `value` or `shares` column, or pick from the ten companies. No currency conversion is done, so use US-dollar holdings.
