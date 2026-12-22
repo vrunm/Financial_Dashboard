@@ -98,8 +98,8 @@ class Index:
         n = len(self.counts)
         self.idf = {w: math.log(1 + (n - df + 0.5) / (df + 0.5)) for w, df in document_frequency.items()}
 
-    def search(self, query, limit=10):
-        """Best passages first, each a dict with the citation fields, the passage and a score."""
+    def _scores(self, query):
+        """[(score, position)] of the passages sharing a word with the query, best first."""
         words = set(tokens(query))
         scored = []
         for i, counts in enumerate(self.counts):
@@ -112,7 +112,14 @@ class Index:
             if score > 0:
                 scored.append((score, i))
         scored.sort(reverse=True)
-        return [{**self.meta[i], "Score": round(score, 2)} for score, i in scored[:limit]]
+        return scored
+
+    def ranked(self, query):
+        return [i for _, i in self._scores(query)]
+
+    def search(self, query, limit=10):
+        """Best passages first, each a dict with the citation fields, the passage and a score."""
+        return [{**self.meta[i], "Score": round(score, 2)} for score, i in self._scores(query)[:limit]]
 
 
 @st.cache_resource(show_spinner=False)

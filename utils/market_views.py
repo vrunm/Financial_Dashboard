@@ -126,7 +126,7 @@ def prices_page():
     st.download_button("Download prices (CSV)", prices.window(close, years).to_csv(), file_name="prices.csv")
 
 
-def show_statements(statements):
+def show_statements(statements, note):
     for title, lines in fundamentals.STATEMENTS.items():
         st.subheader(title)
         table = statements.loc[lines]
@@ -134,7 +134,7 @@ def show_statements(statements):
             {end: [("N/A" if v is None else f"{v:,.2f}") if line == "Diluted EPS" else money(v)
                    for line, v in table[end].items()] for end in table.columns}, index=lines)
         st.dataframe(shown, width="stretch")
-    st.caption("Annual figures from 10-K XBRL data, by fiscal year end date, using the latest restated values. "
+    st.caption(f"{note} Latest restated values are used. "
                "N/A means the figure was not found under the standard tags used here. Total debt is approximate "
                "and leaves out most leases, so it can be lower than other sources show. Check important figures "
                "against the filing.")
@@ -156,18 +156,17 @@ def show_ratios(statements):
                "These ratios mean different things in different industries.")
 
 
-def show_valuation(company, ticker, statements):
+def show_valuation(company, ticker, statements, basis):
     quote = try_fetch("Market value", market.fetch_market_cap, ticker)
     if quote is None:
         return
     end = statements.columns[-1]
     latest = statements[end].to_dict()
     values = fundamentals.multiples(latest, quote["market_cap"])
-    st.caption(f"Today's market value from Yahoo Finance against the fiscal year ended {end}. These are not "
-               "trailing-twelve-month figures, so they can differ widely from other sites.")
+    st.caption(f"Today's market value from Yahoo Finance against the {basis} {end}, from SEC filings.")
     columns = st.columns(4)
     columns[0].metric("Market cap", money(quote["market_cap"]))
-    columns[1].metric("P/E (last fiscal year)", number(values["P/E"]))
+    columns[1].metric("P/E (from filings)", number(values["P/E"]))
     columns[2].metric("P/E (Yahoo, trailing)", number(quote["trailing_pe"]))
     columns[3].metric("EV / EBITDA", number(values["EV / EBITDA"]))
     columns = st.columns(4)
@@ -206,20 +205,20 @@ def peer_table():
     rows = []
     for company, cik in COMPANIES.items():
         try:
-            statements = fundamentals.fetch_statements(cik)
+            statements, _ = fundamentals.valuation_basis(fundamentals.fetch_financials(cik))
             latest = statements.iloc[:, -1].to_dict()
             values = fundamentals.multiples(latest, market.fetch_market_cap(TICKERS[company])["market_cap"])
         except Exception:  # one company failing must not hide the others
-            rows.append({"Company": company, "Fiscal year end": "unavailable"})
+            rows.append({"Company": company, "Twelve months to": "unavailable"})
             continue
-        rows.append({"Company": company, "Fiscal year end": statements.columns[-1], **values})
+        rows.append({"Company": company, "Twelve months to": statements.columns[-1], **values})
     table = pd.DataFrame(rows).set_index("Company")
     if "FCF yield" in table:
         table["FCF yield"] = table["FCF yield"].astype(float) * 100
         table = table.rename(columns={"FCF yield": "FCF yield %"})
     st.dataframe(table, width="stretch")
-    st.caption("Latest fiscal year of each company against today's market cap. Blank means not available. "
-               "Fiscal years end on different dates.")
+    st.caption("Each company's latest twelve reported months against today's market cap. Blank means not "
+               "available. Periods end on different dates.")
 
 
 def financials_page():
@@ -233,17 +232,31 @@ def financials_page():
         with st.spinner("Loading all companies"):
             peer_table()
         return
-    statements = try_fetch("SEC financial data", fundamentals.fetch_statements, cik)
-    if statements is None:
+    financials = try_fetch("SEC financial data", fundamentals.fetch_financials, cik)
+    if financials is None:
         return
-    if statements.empty:
+    if financials["annual"].empty:
         st.info("No annual revenue data was found.")
+        return
+    if view == "Valuation":
+        show_valuation(company, ticker, *fundamentals.valuation_basis(financials))
+        return
+    bases = {"Annual": ("annual", "Fiscal years from 10-K XBRL data, by end date."),
+             "Quarterly": ("quarterly", "Single quarters from 10-Q and 10-K XBRL data. Year-to-date and fourth "
+                                        "quarter figures are worked out by subtraction. Fourth quarter EPS is "
+                                        "blank because it cannot be worked out that way."),
+             "Trailing 12 months": ("trailing", "The twelve months to the latest quarter and, where available, to "
+                                                "the same quarter a year earlier. Balance sheet lines are as of "
+                                                "that date. EPS cannot be summed across periods, so it is blank.")}
+    if view == "Ratios":
+        del bases["Quarterly"]  # returns and turnover on a single quarter would not compare with the yearly ones
+    key, note = bases[st.radio("Basis", list(bases), horizontal=True)]
+    if financials[key].empty:
+        st.info("There is not enough data for this basis.")
     elif view == "Statements":
-        show_statements(statements)
-    elif view == "Ratios":
-        show_ratios(statements)
+        show_statements(financials[key], note)
     else:
-        show_valuation(company, ticker, statements)
+        show_ratios(financials[key])
 
 
 def portfolio_page():

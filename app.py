@@ -7,7 +7,15 @@ from utils.functions import display_summary, keyword_bar_chart, sentiment_heatma
 from utils.market_views import financials_page, news_page, portfolio_page, prices_page, rates_page
 from utils.paper_view import paper_page
 from utils.prices import fetch_quotes
-from utils.research_views import changes_tab, events_page, ownership_page, reports_page, search_tab, watchlist_page
+from utils.research_views import (
+    any_company_page,
+    changes_tab,
+    events_page,
+    ownership_page,
+    reports_page,
+    search_tab,
+    watchlist_page,
+)
 from utils.theme import STYLE
 
 st.set_page_config(page_title="Financial Dashboard", layout="wide")
@@ -138,6 +146,7 @@ def filings_page():
 # Only the chosen area runs, so opening the app does not call every data source.
 AREAS = {
     "Filing research": filings_page,
+    "Research any company": any_company_page,
     "Company events": events_page,
     "Watchlist & alerts": watchlist_page,
     "Price history": prices_page,

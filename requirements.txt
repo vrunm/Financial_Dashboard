@@ -8,3 +8,5 @@ beautifulsoup4
 lxml
 openpyxl
 fpdf2
+model2vec
+anthropic

@@ -20,7 +20,7 @@ def latest_sentiment(df, company):
 
 
 def screen_row(statements, market_cap, sentiment):
-    """One screener row from annual statements and today's market cap. Fractions become percent."""
+    """One screener row from twelve-month statements and today's market cap. Fractions become percent."""
     latest = statements.iloc[:, -1].to_dict()
     values = fundamentals.multiples(latest, market_cap)
     ratios = fundamentals.ratios(statements).iloc[:, -1]
@@ -41,9 +41,9 @@ def fetch_row(name, ticker, sentiment):
     cik = cik_for(name, ticker)
     if cik is None:
         raise ValueError(f"{ticker} was not found in the SEC ticker list.")
-    statements = fundamentals.fetch_statements(cik)
+    statements, _ = fundamentals.valuation_basis(fundamentals.fetch_financials(cik))
     if statements.empty:
-        raise ValueError(f"No annual statements for {ticker}.")
+        raise ValueError(f"No statements for {ticker}.")
     return screen_row(statements, market.fetch_market_cap(ticker)["market_cap"], sentiment)
 
 

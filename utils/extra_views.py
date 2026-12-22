@@ -102,7 +102,7 @@ def screener_page():
     st.write(f"{len(shown)} of {len(table)} companies match.")
     st.dataframe(shown.sort_values("Market cap ($B)", ascending=False).round(2), width="stretch")
     st.download_button("Download results (CSV)", shown.to_csv(), file_name="screen.csv")
-    st.caption("Latest fiscal year of each company against today's market cap. A filter on a column hides companies "
+    st.caption("Latest twelve reported months against today's market cap. A filter on a column hides companies "
                "with no value there. Sentiment exists only for companies in this dashboard's filing data.")
 
 

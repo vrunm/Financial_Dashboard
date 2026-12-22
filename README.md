@@ -24,7 +24,7 @@ Live app: [Financial Dashboard](https://vrunm-financial-dashboard-app-05vytr.str
 | | |
 | --- | --- |
 | Stack | Python, Streamlit, pandas, Altair. Hugging Face models (DistilBERT, DistilBART) for sentiment and summaries, run offline in a batch step |
-| Data | SEC EDGAR and XBRL, FRED, Yahoo Finance (unofficial), Kenneth French data library. No paid feeds. Only optional paper trading needs keys |
+| Data | SEC EDGAR and XBRL, FRED, Yahoo Finance (unofficial), Kenneth French data library. No paid feeds. Keys are needed only for the optional paper trading and written answers |
 | Design | A web app that reads pre-processed CSVs plus live public data. No database and no user accounts. The only thing it saves is the watchlist file |
 | Quality | Lint and automated tests on every push (GitHub Actions); tests run without network access |
 | Intended use | Research and prototyping. Not investment advice, and not a replacement for licensed terminal data |
@@ -56,7 +56,23 @@ Reads the processed CSVs in `datasets/`. Summaries come from `sshleifer/distilba
 - **Compare:** two companies' sentiment over time on one chart, and a table of their averages by section.
 - **Keywords:** the highest-scoring keyword phrases for one company or all, and a text search across all summaries.
 - **Filing changes:** a word-level redline of one section (risk factors first) between any two periods, with the share of text in common and the number of sentences added and removed.
-- **Search:** passages from the stored filing text ranked by BM25, each with company, filing, period and section, with your words marked. It matches words, not meaning.
+- **Search:** passages from the stored filing text, matched by words (BM25) and by meaning, each with company, filing, period and section, with your words marked.
+
+### Research any company
+For any company that files 10-K and 10-Q reports with the SEC. Pick up to six filings from the last four years and the app reads them from EDGAR.
+- **Search & ask:** passages matched by words and by meaning (`minishlab/potion-base-8M`, about 30 MB, downloaded on first use).
+- **Changes:** the same period-to-period comparison as under Filing research, over whole sections. Very long sections list the added and removed sentences.
+- **Read & tone:** each section's text and its word-list tone score.
+
+Exhibits and financial statements are skipped. There are no model summaries for these companies. EDGAR refuses filing downloads without a contact in `SEC_USER_AGENT`.
+
+**Written answers (off by default).** Claude can answer a question from the retrieved passages and cite each one. Every question is billed to your Anthropic API key, typically a few US cents. Set these in `.streamlit/secrets.toml` or as environment variables:
+```toml
+ANSWERS_ENABLED = "true"
+ANTHROPIC_API_KEY = "your key"
+ANSWERS_PASSWORD = "a long password you choose"
+```
+The password is what protects your key on a public deployment. A session is limited to 20 questions, but there is no limit on password attempts, so choose a long one and set a spend limit in the Claude Console.
 
 ### Company events
 For any US-listed company, from SEC EDGAR:
@@ -84,10 +100,10 @@ The last two work only for companies with filing data. The list is saved in `wat
 **Outside the US:** prices are in local currency with no conversion: euros (DAX), pence (most of London), Singapore dollars and Korean won. A few London and Singapore shares are quoted in US dollars or euros. The DAX counts reinvested dividends and the other four indices do not, so comparisons with it are not like for like. Some histories start late because Yahoo's older data has unit errors, negative prices or unexplained jumps (London starts in 2000 or later). Member lists are a snapshot from 22 December 2026 in `utils/world.py`.
 
 ### Financials & valuation
-Annual figures from 10-K XBRL data, up to six fiscal years, for companies that report under US GAAP tags.
+Figures from XBRL data for companies that report under US GAAP tags: up to six fiscal years, the last eight quarters, and the trailing twelve months.
 - **Statements:** income statement, balance sheet and cash flow lines, with CSV download.
 - **Ratios:** gross, operating, net and free cash flow margins, return on assets and equity, current ratio, debt to equity, interest coverage and revenue growth, with charts.
-- **Valuation:** market cap, P/E, EV/EBITDA, price to sales and book, EV to sales and free cash flow yield, using today's market value and the last fiscal year. Includes a two-stage discounted cash flow where you set growth, discount rate, terminal growth and years.
+- **Valuation:** market cap, P/E, EV/EBITDA, price to sales and book, EV to sales and free cash flow yield, using today's market value and the trailing twelve months (the last fiscal year if those are not available). Includes a two-stage discounted cash flow where you set growth, discount rate, terminal growth and years.
 - **Peer valuation:** the same multiples for the ten companies side by side.
 
 ### Portfolio & risk
@@ -199,7 +215,8 @@ Both scripts skip filings already processed, so they can be stopped and run agai
 ## **Limits**
 - Yahoo Finance data is unofficial and can be delayed, wrong or rate limited.
 - Model outputs (summaries, sentiment, tone) are aids to reading, not audited figures. Summaries can contain statements that are not in the filing, so check anything important against the source.
-- Most filing text is cut to 6,000 characters per section, so long sections are summarized, compared and searched in part.
+- Most filing text is cut to 6,000 characters per section, so long sections are summarized, compared and searched in part. Research any company reads whole sections.
+- Written answers use Claude Opus 5.6, which needs 30-day data retention on the Anthropic account. Server-side refusal fallbacks are on.
 - Companies outside the US have price data only. Filing research, financials, valuation, the screener, news, ownership and options pages do not have pickers for them.
 - Free sources do not provide call transcripts, an economic release calendar, real-time ticks or broker research.
 - A hosted app may lose the watchlist on restart.

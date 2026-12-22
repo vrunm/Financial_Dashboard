@@ -2,9 +2,11 @@
 import pandas as pd
 import streamlit as st
 
-from utils import events, export, market, prices, textsearch, watchlist
+from utils import events, export, filings, market, prices, textsearch, watchlist
 from utils import fundamentals as fundamentals_module
 from utils.data import load_data
+from utils.filing_search_view import search_and_ask
+from utils.market import escape_markdown
 from utils.market_views import money, pick_any_company, try_fetch
 
 
@@ -87,43 +89,96 @@ def changes_tab(df):
     company = st.selectbox("Company", sorted(text.Company.unique()), key="diff_company")
     mine = text[text.Company == company]
     form = st.radio("Filing", sorted(mine.Form.unique()), horizontal=True, key="diff_form")
-    mine = mine[mine.Form == form]
+    show_changes(mine[mine.Form == form], "diff")
+    st.caption("The stored text is cut to 6,000 characters per section for most filings, so very long sections are "
+               "compared in part.")
+
+
+# Comparing word by word takes too long beyond this many characters in the two texts together.
+REDLINE_LIMIT = 60_000
+
+
+def show_changes(mine, key):
+    """Pick a section and two periods from one company's filings of one form, and show what changed."""
     section = st.selectbox("Section", sorted(mine.Section.unique(), key=lambda s: (s != "Risk Factor", s)),
-                           key="diff_section")
+                           key=f"{key}_section")
     mine = mine[mine.Section == section].sort_values(["Year", "Quarter"])
     periods = list(mine.Period)
     if len(periods) < 2:
         st.info("This section has only one period of text.")
         return
     a, b = st.columns(2)
-    old = a.selectbox("Earlier", periods, index=len(periods) - 2, key="diff_old")
-    new = b.selectbox("Later", periods, index=len(periods) - 1, key="diff_new")
+    old = a.selectbox("Earlier", periods, index=len(periods) - 2, key=f"{key}_old")
+    new = b.selectbox("Later", periods, index=len(periods) - 1, key=f"{key}_new")
     old_text, new_text = (mine[mine.Period == p].Text.iloc[0] for p in (old, new))
     added, removed, similarity = textsearch.diff_sentences(old_text, new_text)
     c1, c2, c3 = st.columns(3)
-    c1.metric("Text in common", f"{similarity:.0%}")
+    c1.metric("Sentences in common", f"{similarity:.0%}")
     c2.metric("Sentences added", len(added))
     c3.metric("Sentences removed", len(removed))
-    st.markdown(textsearch.redline_html(old_text, new_text), unsafe_allow_html=True)
-    st.caption("Green and underlined text is new; red struck-through text was removed. The stored text is cut to "
-               "6,000 characters per section for most filings, so very long sections are compared in part.")
+    if len(old_text) + len(new_text) <= REDLINE_LIMIT:
+        st.markdown(textsearch.redline_html(old_text, new_text), unsafe_allow_html=True)
+        st.caption("Green and underlined text is new; red struck-through text was removed.")
+        return
+    st.caption("This section is too long for a word-by-word comparison, so whole sentences are listed.")
+    for title, sentences in (("Added", added), ("Removed", removed)):
+        with st.expander(f"{title} sentences ({len(sentences)})", expanded=title == "Added"):
+            for sentence in sentences:
+                st.markdown(f"- {escape_markdown(sentence)}")
 
 
 def search_tab(df):
-    query = st.text_input("Search all filing text and summaries", placeholder="supply chain disruption, tariffs")
-    if not query.strip():
-        st.caption("Passages are ranked by how well their words match and each result names its filing and section.")
+    search_and_ask(None, "stored")
+    st.caption("Stored text is cut to 6,000 characters per section for most filings. For whole sections, or any "
+               "other company, use Research any company.")
+
+
+def any_company_page():
+    st.header("Research any company")
+    st.caption("Reads 10-K and 10-Q filings straight from SEC EDGAR. These get tone, changes and search, not the "
+               "model summaries, which exist only for the ten companies under Filing research.")
+    picked = pick_any_company("any_company")
+    if picked is None:
         return
-    with st.spinner("Searching"):
-        index = textsearch.build_index()
-    results = index.search(query, limit=int(st.slider("Results", 5, 30, 10)))
-    if not results:
-        st.info("No passage matched those words.")
-    for r in results:
-        st.markdown(f"**{r['Company']}** | {r['Form']} {r['Period']} | {r['Section']} | score {r['Score']}")
-        st.markdown(textsearch.highlight(r["Passage"], query), unsafe_allow_html=True)
-    st.caption("Ranking uses word matches (BM25), not meaning, so related ideas in other words are not found. "
-               "Text is cut to 6,000 characters per section for most filings.")
+    name, _, cik = picked
+    listed = try_fetch("The filing list", filings.list_filings, cik)
+    if listed is None:
+        return
+    if not listed:
+        st.info("No 10-K or 10-Q filings were found. Companies that file 20-F or 40-F are not covered.")
+        return
+    annual = [f for f in listed if f.form == "10-K"]
+    chosen = st.multiselect("Filings (up to 6)", listed, default=annual[:2], format_func=filings.label,
+                            max_selections=6, key=f"any_filings_{cik}")
+    if st.button("Load filings", type="primary"):
+        st.session_state["any_loaded"] = (cik, tuple(chosen))
+    loaded = st.session_state.get("any_loaded")
+    if not chosen or loaded != (cik, tuple(chosen)):
+        st.info("Choose filings and press Load filings.")
+        return
+    with st.spinner("Reading the filings"):
+        text = try_fetch("The filing text", filings.load, name, list(chosen))
+    if text is None:
+        return
+    if text.empty:
+        st.info("No sections could be read from these filings. Their layout may differ from the usual one.")
+        return
+    ask_tab, change_tab, read_tab = st.tabs(["Search & ask", "Changes", "Read & tone"])
+    with ask_tab:
+        search_and_ask(text, "any")
+    with change_tab:
+        form = st.radio("Filing", sorted(text.Form.unique()), horizontal=True, key="any_form")
+        show_changes(text[text.Form == form], "any")
+    with read_tab:
+        a, b = st.columns(2)
+        period = a.selectbox("Filing", list(dict.fromkeys(text.Form + " " + text.Period)), key="any_read")
+        mine = text[text.Form + " " + text.Period == period]
+        section = b.selectbox("Section", list(mine.Section), key="any_read_section")
+        body = mine[mine.Section == section].Text.iloc[0]
+        show_tone(body)
+        st.caption("Tone is a count of positive and negative words from a fixed list, from -1 to 1.")
+        with st.expander("Section text"):
+            st.markdown(escape_markdown(body))
 
 
 def ownership_page():
