@@ -165,7 +165,7 @@ def assets_page():
     st.altair_chart(line_chart(shown, "Rebased to 100" if len(names) > 1 else "Price"), width="stretch")
     st.caption("Yahoo Finance (unofficial). Futures prices are for the front contract and jump when it rolls. "
                "Currency quotes are as Yahoo lists them, for example USD/JPY is yen per dollar. "
-               "Index levels are points; the DAX counts reinvested dividends, the S&P 500 and FTSE 100 do not.")
+               "Index levels are points; the DAX counts reinvested dividends, the others do not.")
 
 
 def portfolio_lab_page():

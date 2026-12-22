@@ -5,7 +5,7 @@ import streamlit as st
 
 from utils import fundamentals, market, prices, rates, risk, universe
 from utils.config import COMPANIES, INDICES, TICKERS
-from utils.europe import DAX, FTSE_100, currency
+from utils.world import COMPANIES_ABROAD, currency
 
 BENCHMARK = "^GSPC"
 BENCHMARK_NAME = "S&P 500"
@@ -81,13 +81,12 @@ def pick_company(key):
 def prices_page():
     st.header("Price history")
     picked = st.multiselect("Companies", list(TICKERS), default=["Pfizer"])
-    europe = {**{f"{n} (DAX)": t for n, t in DAX.items()}, **{f"{n} (FTSE 100)": t for n, t in FTSE_100.items()}}
-    picked_europe = st.multiselect("DAX and FTSE 100 companies", list(europe))
+    abroad = st.multiselect("DAX, FTSE 100, Straits Times and KOSPI 200 companies", list(COMPANIES_ABROAD))
     other = st.text_input("Other tickers (comma separated)", placeholder="NVDA, JNJ")
     period = st.radio("Period", list(PERIODS), horizontal=True)
     benchmarks = st.multiselect("Compare with an index", list(INDICES))
     names = {TICKERS[c]: c for c in picked}
-    names.update({europe[c]: c for c in picked_europe})
+    names.update({COMPANIES_ABROAD[c]: c for c in abroad})
     names.update({t.strip().upper(): t.strip().upper() for t in other.split(",") if t.strip()})
     if not names:
         st.info("Pick at least one company.")
@@ -122,8 +121,8 @@ def prices_page():
     st.caption("Yahoo Finance (unofficial). Prices are adjusted for splits and dividends, so older values differ "
                "from the prices quoted at the time. The last point may be an unfinished trading day. Each series is in "
                "its own currency (London shares mostly in pence) with no exchange rate conversion. The DAX counts "
-               "reinvested dividends, but the S&P 500 and FTSE 100 do not. London history starts in 2000 or later, "
-               "because Yahoo's older data has unit errors.")
+               "reinvested dividends; the other indices do not. Some histories outside the US start late because "
+               "Yahoo's older data has errors.")
     st.download_button("Download prices (CSV)", prices.window(close, years).to_csv(), file_name="prices.csv")
 
 

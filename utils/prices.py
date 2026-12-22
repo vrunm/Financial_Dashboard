@@ -3,7 +3,7 @@ import pandas as pd
 import streamlit as st
 import yfinance as yf
 
-from utils.europe import history_start
+from utils.world import history_start
 
 
 def quotes_from_closes(closes):

@@ -98,7 +98,8 @@ COMMODITIES = {"Gold": "GC=F", "Silver": "SI=F", "Copper": "HG=F", "WTI crude oi
 CRYPTO = {"Bitcoin": "BTC-USD", "Ethereum": "ETH-USD", "Solana": "SOL-USD", "XRP": "XRP-USD"}
 
 # Index name -> Yahoo Finance symbol. Levels are in points. The DAX counts reinvested dividends; the others do not.
-INDICES = {"S&P 500": "^GSPC", "DAX": "^GDAXI", "FTSE 100": "^FTSE"}
+INDICES = {"S&P 500": "^GSPC", "DAX": "^GDAXI", "FTSE 100": "^FTSE",
+           "Straits Times": "^STI", "KOSPI": "^KS11"}
 
 # FRED series for the macro page: name -> (series id, transform). "yoy" is the percent change over 12 months,
 # "level" is shown as published.
