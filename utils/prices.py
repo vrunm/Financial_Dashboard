@@ -3,6 +3,8 @@ import pandas as pd
 import streamlit as st
 import yfinance as yf
 
+from utils.europe import history_start
+
 
 def quotes_from_closes(closes):
     """Daily closes (one column per ticker) -> {ticker: (price, percent change or None, date of the price)}."""
@@ -39,6 +41,11 @@ def fetch_history(tickers):
     missing = [t for t in tickers if t not in close or close[t].dropna().empty]
     if missing:
         raise ValueError("No price history for: " + ", ".join(missing))
+    for ticker in tickers:
+        start = history_start(ticker)
+        if start:
+            close.loc[close.index < start, ticker] = None
+            volume.loc[volume.index < start, ticker] = None
     return close, volume
 
 

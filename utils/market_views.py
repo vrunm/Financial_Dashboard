@@ -122,7 +122,8 @@ def prices_page():
     st.caption("Yahoo Finance (unofficial). Prices are adjusted for splits and dividends, so older values differ "
                "from the prices quoted at the time. The last point may be an unfinished trading day. Each series is in "
                "its own currency (London shares mostly in pence) with no exchange rate conversion. The DAX counts "
-               "reinvested dividends, but the S&P 500 and FTSE 100 do not.")
+               "reinvested dividends, but the S&P 500 and FTSE 100 do not. London history starts in 2000 or later, "
+               "because Yahoo's older data has unit errors.")
     st.download_button("Download prices (CSV)", prices.window(close, years).to_csv(), file_name="prices.csv")
 
 

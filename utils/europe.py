@@ -1,7 +1,8 @@
 """DAX and FTSE 100 members as {name: Yahoo Finance symbol}.
 
 Taken from the Wikipedia index pages on 22 December 2026. Membership changes a few times a year, so update the
-lists from those pages when it does. These companies file no 10-K or 10-Q, so they appear on price pages only.
+lists from those pages when it does. The SEC-based pages do not cover these listings.
+They appear on price pages only.
 """
 
 DAX = {
@@ -48,6 +49,15 @@ FTSE_100 = {
 
 # London shares are quoted in pence, apart from these.
 NOT_PENCE = {"CPG.L": "USD", "IHG.L": "USD", "MTLN.L": "EUR"}
+
+# Yahoo's older data for some of these switches between units (up to 100x jumps), so history starts after that.
+# London symbols start in 2000 unless listed here.
+HISTORY_START = {"PCT.L": "2013-01-03", "BGEO.L": "2012-02-28", "DB1.DE": "2001-06-01"}
+
+
+def history_start(ticker):
+    """First date of usable price history, or None to keep everything."""
+    return HISTORY_START.get(ticker, "2000-01-01" if ticker.endswith(".L") else None)
 
 
 def currency(ticker):
