@@ -1,6 +1,6 @@
 # Financial Dashboard
 
-A dashboard for researching public companies, built on free data. It reads SEC filings (10-K, 10-Q and 8-K) and adds market data, risk tools and portfolio analysis.
+A dashboard for researching public companies. It reads SEC filings (10-K, 10-Q and 8-K) and adds market data, risk tools and portfolio analysis.
 
 - **Filing research:** summaries of each filing section, a sentiment score by period, key topics and keywords, redlines between periods, and search that cites its sources.
 - **Any US company:** load its 10-K and 10-Q filings from EDGAR, compare periods, and search them by words and meaning, with optional cited answers.
@@ -108,7 +108,7 @@ Figures from XBRL data for companies that report under US GAAP tags: up to six f
 - **Statements:** income statement, balance sheet and cash flow lines, with CSV download.
 - **Ratios:** gross, operating, net and free cash flow margins, return on assets and equity, current ratio, debt to equity, interest coverage and revenue growth, with charts.
 - **Valuation:** market cap, P/E, EV/EBITDA, price to sales and book, EV to sales and free cash flow yield, using today's market value and the trailing twelve months (the last fiscal year if those are not available). Includes a two-stage discounted cash flow where you set growth, discount rate, terminal growth and years.
-- **Peer valuation:** the same multiples for the ten companies side by side.
+- **Peer valuation:** the same multiples side by side for the selected company, any tickers you add and, optionally, the ten companies (up to 20 in all). Companies that cannot be valued say why.
 
 ### Portfolio & risk
 Pick holdings from the ten companies and enter weights. Shows total and annualized return, volatility, Sharpe and Sortino ratios, monthly hit rate, beta, maximum drawdown, one-day 95% value at risk and expected shortfall, each next to the S&P 500, with a growth chart and a correlation table. Weights are treated as rebalanced daily, with no fees or taxes.

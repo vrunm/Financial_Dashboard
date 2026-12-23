@@ -30,6 +30,27 @@ def search(table, query, limit=10):
     return pd.concat([exact, named]).head(limit)
 
 
+def find_tickers(table, text):
+    """Comma separated tickers -> ([(name, ticker, cik)] in the order typed, [tickers the SEC file does not list])."""
+    found, missing = [], []
+    for ticker in dict.fromkeys(t.strip().upper() for t in text.split(",") if t.strip()):
+        match = table[table.ticker == ticker]
+        if match.empty:
+            missing.append(ticker)
+        else:
+            found.append((match.iloc[0].title, ticker, int(match.iloc[0].cik)))
+    return found, missing
+
+
+def unique_companies(entries):
+    """(name, ticker, cik) entries with the first one kept for each CIK, so a company is not listed twice under
+    the SEC's spelling of its name or a second share class."""
+    kept = {}
+    for entry in entries:
+        kept.setdefault(entry[2], entry)
+    return list(kept.values())
+
+
 def known_entries():
     """The ten built-in companies as {name: (ticker, cik)}."""
     return {name: (TICKERS[name], cik) for name, cik in COMPANIES.items()}

@@ -3,7 +3,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from utils import fundamentals, market, prices, rates, risk, universe
+from utils import fundamentals, market, prices, rates, risk, screener, universe
 from utils.config import COMPANIES, INDICES, TICKERS
 from utils.world import COMPANIES_ABROAD, currency
 
@@ -211,24 +211,35 @@ def show_valuation(company, ticker, statements, basis):
                "investment advice. It is a poor fit for financial companies.")
 
 
-def peer_table():
-    rows = []
-    for company, cik in COMPANIES.items():
-        try:
-            statements, _ = fundamentals.valuation_basis(fundamentals.fetch_financials(cik))
-            latest = statements.iloc[:, -1].to_dict()
-            values = fundamentals.multiples(latest, market.fetch_market_cap(TICKERS[company])["market_cap"])
-        except Exception:  # one company failing must not hide the others
-            rows.append({"Company": company, "Twelve months to": "unavailable"})
-            continue
-        rows.append({"Company": company, "Twelve months to": statements.columns[-1], **values})
-    table = pd.DataFrame(rows).set_index("Company")
-    if "FCF yield" in table:
-        table["FCF yield"] = table["FCF yield"].astype(float) * 100
-        table = table.rename(columns={"FCF yield": "FCF yield %"})
+PEER_LIMIT = 20
+
+
+def peer_view(company, ticker, cik):
+    """The selected company beside the ten and any tickers the user adds."""
+    # Streamlit forgets a widget's value when its page is not shown, so the typed group is kept separately.
+    if "peer_input" not in st.session_state:
+        st.session_state["peer_input"] = st.session_state.get("peer_group", "")
+    text = st.text_input("Add peers by ticker (comma separated)", key="peer_input", placeholder="NVDA, JNJ")
+    st.session_state["peer_group"] = text
+    include_ten = st.checkbox("Include the ten dashboard companies", value=company in COMPANIES,
+                              key=f"peer_ten_{cik}")
+    added = []
+    if text.strip():
+        listed = try_fetch("The SEC ticker list", universe.fetch_universe)
+        if listed is not None:
+            added, missing = universe.find_tickers(listed, text)
+            if missing:
+                st.warning("Not found: " + ", ".join(missing))
+    ten = [(name, TICKERS[name], number) for name, number in COMPANIES.items()] if include_ten else []
+    # Typed tickers come before the ten, so the limit never drops them first.
+    group = universe.unique_companies([(company, ticker, cik), *added, *ten])
+    if len(group) > PEER_LIMIT:
+        st.warning(f"Only the first {PEER_LIMIT} companies are shown.")
+    with st.spinner("Loading companies"):
+        table = screener.peer_table(group[:PEER_LIMIT])
     st.dataframe(table, width="stretch")
     st.caption("Each company's latest twelve reported months against today's market cap. Blank means not "
-               "available. Periods end on different dates.")
+               "available. Periods end on different dates. The group is kept for this session only.")
 
 
 def financials_page():
@@ -239,8 +250,7 @@ def financials_page():
     company, ticker, cik = picked
     view = st.radio("View", ["Statements", "Ratios", "Valuation", "Peer valuation"], horizontal=True)
     if view == "Peer valuation":
-        with st.spinner("Loading all companies"):
-            peer_table()
+        peer_view(company, ticker, cik)
         return
     financials = try_fetch("SEC financial data", fundamentals.fetch_financials, cik)
     if financials is None:

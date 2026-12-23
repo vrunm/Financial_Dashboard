@@ -58,6 +58,42 @@ def build_table(entries, df):
     return pd.DataFrame.from_dict(rows, orient="index", columns=COLUMNS).astype(float), failed
 
 
+NO_FIGURES = "No 10-K or 10-Q figures under US accounting tags (common for foreign companies)"
+
+
+def peer_table(entries):
+    """Valuation multiples for [(name, ticker, cik)], one row each. A company that cannot be valued keeps its row,
+    with the reason in Note."""
+    rows = []
+    for name, ticker, cik in entries:
+        row = {"Company": name, "Ticker": ticker, "Twelve months to": None,
+               **dict.fromkeys(fundamentals.multiples({}, None)), "Note": ""}
+        rows.append(row)
+        try:
+            statements, _ = fundamentals.valuation_basis(fundamentals.fetch_financials(cik))
+        except KeyError:  # the SEC data has no us-gaap block
+            row["Note"] = NO_FIGURES
+            continue
+        except Exception as err:  # one company failing must not hide the others
+            # SEC answers 404 for a company with no XBRL figures at all, which retrying will not change.
+            status = getattr(getattr(err, "response", None), "status_code", None)
+            row["Note"] = NO_FIGURES if status == 404 else "SEC data is unavailable right now"
+            continue
+        if statements.empty:
+            row["Note"] = NO_FIGURES
+            continue
+        try:
+            market_cap = market.fetch_market_cap(ticker)["market_cap"]
+        except Exception:
+            row["Note"] = "Yahoo market value is unavailable right now"
+            continue
+        row.update(fundamentals.multiples(statements.iloc[:, -1].to_dict(), market_cap))
+        row["Twelve months to"] = statements.columns[-1]
+    table = pd.DataFrame(rows).set_index("Company")
+    table["FCF yield"] = table["FCF yield"].astype(float) * 100
+    return table.rename(columns={"FCF yield": "FCF yield %"})
+
+
 def apply_filters(table, rules):
     """Keep rows that pass every rule. A rule is (column, minimum or None, maximum or None). A missing value
     fails any rule on its column."""

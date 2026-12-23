@@ -5,7 +5,17 @@ import pandas as pd
 import streamlit as st
 
 from utils import market, options, portfolio_tools, prices, rates, risk, screener, universe
-from utils.config import COMMODITIES, CRYPTO, CRYPTO_INDICES, FX_PAIRS, INDICES, MACRO_SERIES, STRESS_WINDOWS, TICKERS
+from utils.config import (
+    COMMODITIES,
+    COMPANIES,
+    CRYPTO,
+    CRYPTO_INDICES,
+    FX_PAIRS,
+    INDICES,
+    MACRO_SERIES,
+    STRESS_WINDOWS,
+    TICKERS,
+)
 from utils.data import load_data
 from utils.market_views import BENCHMARK, BENCHMARK_NAME, PERIODS, line_chart, percent, series_frame, try_fetch
 from utils.research_views import pick_any_company
@@ -75,12 +85,11 @@ def screener_page():
     if extra.strip():
         universe_table = try_fetch("The SEC ticker list", universe.fetch_universe)
         if universe_table is not None:
-            for ticker in {t.strip().upper() for t in extra.split(",") if t.strip()}:
-                found = universe_table[universe_table.ticker == ticker]
-                if found.empty:
-                    st.warning(f"{ticker} was not found.")
-                else:
-                    entries[found.iloc[0].title] = ticker
+            found, missing = universe.find_tickers(universe_table, extra)
+            if missing:
+                st.warning("Not found: " + ", ".join(missing))
+            ten = [(name, ticker, COMPANIES[name]) for name, ticker in TICKERS.items()]
+            entries = {name: ticker for name, ticker, _ in universe.unique_companies(ten + found)}
     with st.spinner("Loading companies (the first run is slow)"):
         table, failed = screener.build_table(entries, df)
     if failed:

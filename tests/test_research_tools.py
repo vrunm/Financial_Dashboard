@@ -254,3 +254,30 @@ def test_company_brief_has_price_financials_and_filing_sections():
     sections = export.company_brief("A", "AAA", (10.0, 1.5, "2026-12-15"), rows, statements, ["alert one"])
     assert [h for h, _ in sections][:2] == ["Price", "Key financials (USD millions, by fiscal year end)"]
     assert any("Risk Factor" in h for h, _ in sections) and sections[-1][0] == "Alerts"
+
+
+def test_typed_tickers_are_looked_up_once_and_one_company_is_listed_once():
+    table = universe.parse_tickers({"0": {"cik_str": 1, "ticker": "AAA", "title": "Alpha Inc"},
+                                    "1": {"cik_str": 1, "ticker": "AAAB", "title": "Alpha Inc"},
+                                    "2": {"cik_str": 2, "ticker": "BBB", "title": "Beta Corp"}})
+    found, missing = universe.find_tickers(table, " bbb, AAA,aaa, nope ,")
+    assert found == [("Beta Corp", "BBB", 2), ("Alpha Inc", "AAA", 1)]
+    assert missing == ["NOPE"]
+    assert universe.unique_companies([("Alpha", "AAAB", 1), *found]) == [("Alpha", "AAAB", 1), ("Beta Corp", "BBB", 2)]
+
+
+def test_peer_table_keeps_a_company_it_cannot_value_and_says_why(monkeypatch):
+    year = pd.DataFrame({"2025-12-31": {"Revenue": 50.0, "Net income": 10.0, "Operating income": 12.0, "D&A": 3.0,
+                                        "Total debt": 20.0, "Cash": 5.0, "Equity": 40.0, "Free cash flow": 8.0}})
+
+    def financials(cik):
+        if cik == 2:
+            raise KeyError("us-gaap")
+        return {"annual": year, "trailing": pd.DataFrame()}
+
+    monkeypatch.setattr(screener.fundamentals, "fetch_financials", financials)
+    monkeypatch.setattr(screener.market, "fetch_market_cap", lambda ticker: {"market_cap": 200.0})
+    table = screener.peer_table([("Good", "GOOD", 1), ("Foreign", "FRGN", 2)])
+    assert table.loc["Good", "P/E"] == 20.0 and table.loc["Good", "FCF yield %"] == 4.0
+    assert table.loc["Good", "Note"] == ""
+    assert pd.isna(table.loc["Foreign", "P/E"]) and table.loc["Foreign", "Note"] == screener.NO_FIGURES
