@@ -4,6 +4,7 @@ from utils.backtest_views import backtest_page
 from utils.config import TICKERS
 from utils.data import load_data, search_summaries
 from utils.extra_views import assets_page, macro_page, options_page, portfolio_lab_page, screener_page
+from utils.fulltext_view import search_all_page
 from utils.functions import display_summary, keyword_bar_chart, sentiment_heatmap, sentiment_trend_chart
 from utils.market_views import financials_page, news_page, portfolio_page, prices_page, rates_page
 from utils.paper_view import paper_page
@@ -148,6 +149,7 @@ def filings_page():
 AREAS = {
     "Filing research": filings_page,
     "Research any company": any_company_page,
+    "Search all filings": search_all_page,
     "Company events": events_page,
     "Watchlist & alerts": watchlist_page,
     "Price history": prices_page,

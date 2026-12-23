@@ -4,6 +4,7 @@ A dashboard for researching public companies. It reads SEC filings (10-K, 10-Q a
 
 - **Filing research:** summaries of each filing section, a sentiment score by period, key topics and keywords, redlines between periods, and search that cites its sources.
 - **Any US company:** load its 10-K and 10-Q filings from EDGAR, compare periods, and search them by words and meaning, with optional cited answers.
+- **All SEC filings:** find which filings, from any company, mention a word or phrase.
 - **Market tools:** prices, annual, quarterly and trailing financials, valuation, options, ownership, a screener, macro data and portfolio risk.
 - **Strategy lab:** backtests of momentum, mean reversion and seasonality rules.
 - **Markets outside the US:** prices for DAX, FTSE 100, Straits Times and KOSPI 200 companies.
@@ -38,6 +39,7 @@ Live app: [Financial Dashboard](https://vrunm-financial-dashboard-app-05vytr.str
 | 10-K summaries and sentiment | Ten companies (below), fiscal 2017-2021. Alphabet has no 2017 filing |
 | 10-Q summaries and sentiment | AbbVie, Merck and Pfizer, 2017 Q1 to 2025 Q3; Alphabet, 2017 Q1 to 2022 Q1 |
 | Filing text, changes and search | Any company that files 10-K and 10-Q reports, loaded on request |
+| Search across all filings | Every SEC filer, filings since 2001 |
 | Backtests | The ten companies plus US tickers you add, DAX, FTSE 100, Straits Times and KOSPI 200 |
 | Company events, financials, valuation, options, ownership, news, reports | Any US-listed company the data source covers |
 | Price history | Any Yahoo Finance symbol, with pickers for the ten companies, 40 DAX, 100 FTSE 100, 30 Straits Times and 200 KOSPI 200 companies |
@@ -77,6 +79,11 @@ ANTHROPIC_API_KEY = "your key"
 ANSWERS_PASSWORD = "a long password you choose"
 ```
 The password is what protects your key on a public deployment. A session is limited to 20 questions, but there is no limit on password attempts, so choose a long one and set a spend limit in the Claude Console.
+
+### Search all filings
+Finds which filings mention a word or phrase, across every company that files with the SEC. Choose the forms (10-K, 10-Q, 8-K, 20-F, 40-F, 6-K) and the filing dates, and download a page of results as CSV.
+
+It uses the search behind SEC EDGAR, which is not a documented API and can fail or change. Results have no text snippets and include exhibits and amendments. The count stops at 10,000 documents, so a broad term does not list every company.
 
 ### Company events
 For any US-listed company, from SEC EDGAR:
