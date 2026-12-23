@@ -79,15 +79,17 @@ def show_luck(rule, luck):
     left.metric(f"{rule}, a year before costs", percent(luck["rule"]))
     middle.metric("Typical random pick", percent(float(np.median(luck["random"]))))
     right.metric("Random picks beaten", f"{luck['beaten']:.0%}")
-    if luck["beaten"] >= 0.95:
-        st.write("Few random picks did this well over this period.")
-    else:
-        st.write("Random picking often did as well or better, so this result could easily be luck.")
+    verdict = f"{1 - luck['beaten']:.1%} of random picks did as well or better (ties count as half)."
+    if luck["beaten"] < 0.95:
+        verdict += " That is short of the usual 95% bar, so luck is a reasonable explanation."
+    st.write(verdict)
     data = pd.DataFrame({"Return": luck["random"] * 100})
+    title = "Annualized return before costs, %"
     bars = alt.Chart(data).mark_bar().encode(
-        x=alt.X("Return:Q", bin=alt.Bin(maxbins=40), title="Annualized return before costs, %"),
+        x=alt.X("Return:Q", bin=alt.Bin(maxbins=40), title=title),
         y=alt.Y("count()", title="Random picks"))
-    line = alt.Chart(pd.DataFrame({"Return": [luck["rule"] * 100]})).mark_rule(color="red", size=3).encode(x="Return:Q")
+    line = alt.Chart(pd.DataFrame({"Return": [luck["rule"] * 100]})).mark_rule(color="red", size=3).encode(
+        x=alt.X("Return:Q", title=title))
     st.altair_chart((bars + line).properties(height=250), width="stretch")
     st.caption(f"{len(luck['random']):,} random portfolios, each holding as many stocks as the rule, over the same "
                "months, drawn from the stocks the rule could choose from. The red line is the rule. Trading costs are "
