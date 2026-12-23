@@ -1,4 +1,6 @@
 """Streamlit page for backtesting monthly stock-picking rules."""
+import altair as alt
+import numpy as np
 import pandas as pd
 import streamlit as st
 
@@ -71,6 +73,28 @@ def backtest_page():
     show_results(name, symbols, other, rule, years, int(top), cost, risk_free / 100)
 
 
+def show_luck(rule, luck):
+    st.subheader("Skill or luck?")
+    left, middle, right = st.columns(3)
+    left.metric(f"{rule}, a year before costs", percent(luck["rule"]))
+    middle.metric("Typical random pick", percent(float(np.median(luck["random"]))))
+    right.metric("Random picks beaten", f"{luck['beaten']:.0%}")
+    if luck["beaten"] >= 0.95:
+        st.write("Few random picks did this well over this period.")
+    else:
+        st.write("Random picking often did as well or better, so this result could easily be luck.")
+    data = pd.DataFrame({"Return": luck["random"] * 100})
+    bars = alt.Chart(data).mark_bar().encode(
+        x=alt.X("Return:Q", bin=alt.Bin(maxbins=40), title="Annualized return before costs, %"),
+        y=alt.Y("count()", title="Random picks"))
+    line = alt.Chart(pd.DataFrame({"Return": [luck["rule"] * 100]})).mark_rule(color="red", size=3).encode(x="Return:Q")
+    st.altair_chart((bars + line).properties(height=250), width="stretch")
+    st.caption(f"{len(luck['random']):,} random portfolios, each holding as many stocks as the rule, over the same "
+               "months, drawn from the stocks the rule could choose from. The red line is the rule. Trading costs are "
+               "left out on both sides. This looks at return only, not risk, and does not correct for survivorship "
+               "bias or for trying many settings.")
+
+
 def show_results(name, symbols, other, rule, years, top, cost, risk_free):
     index_symbol, index_name = UNIVERSES[name][2:]
     since = (pd.Timestamp.today().normalize() - pd.DateOffset(years=years + WARMUP_YEARS)).date().isoformat()
@@ -89,7 +113,9 @@ def show_results(name, symbols, other, rule, years, top, cost, risk_free):
     start = close.index[-1] - pd.DateOffset(years=years)
     monthly = backtest.month_ends(close)
     try:
-        result = backtest.run(close, backtest.STRATEGIES[rule](monthly), top, cost, start)
+        scores = backtest.STRATEGIES[rule](monthly)
+        result = backtest.run(close, scores, top, cost, start)
+        luck = backtest.luck_test(close, scores, top, start)
         everything = backtest.run(close, backtest.equal_weight(monthly), close.shape[1], cost, start)
         first = result["returns"].index[0]
         level = index.iloc[:, 0].reindex(close.index.union(index.index)).ffill().reindex(result["returns"].index)
@@ -119,6 +145,7 @@ def show_results(name, symbols, other, rule, years, top, cost, risk_free):
     st.altair_chart(line_chart(growth, "Value of 10,000"), width="stretch")
     st.altair_chart(line_chart((growth / growth.cummax().clip(lower=10_000) - 1) * 100, "Fall from peak %", 220),
                     width="stretch")
+    show_luck(rule, luck)
     names = {symbol: company for company, symbol in UNIVERSES[name][0].items()}
     st.write(f"Held since the rebalance on {result['since']:%d %b %Y}: "
              + escape_markdown(", ".join(names.get(t, t) for t in result["holdings"])))

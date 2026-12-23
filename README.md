@@ -151,6 +151,8 @@ Backtests three monthly rules on the ten companies (plus US tickers you add), DA
 
 The chosen number of stocks is bought in equal amounts at the close after each month-end signal, with a trading cost you set. Results show return, volatility, Sharpe, Sortino, max drawdown, monthly hit rate, turnover and beta, next to an equal-weight holding of the same list and the market index. The lists are today's members, so results are flattered by survivorship bias.
 
+**Skill or luck?** compares the rule with 1,000 random portfolios that hold as many stocks over the same months, drawn from the stocks the rule could choose from. It shows the share of them the rule beat, on annualized return before trading costs. Costs are left out because random picks trade far more, which would flatter the rule. It does not look at risk, or correct for survivorship bias or for trying many settings.
+
 ### Reports & export
 For one company: a PDF brief (price, latest filing sentiment and summaries, key financials, alerts) and an Excel workbook (statements, ratios, filing summaries).
 

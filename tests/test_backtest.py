@@ -62,3 +62,33 @@ def test_sortino_and_hit_rate():
     out = risk.risk_summary(returns, returns)
     assert out["Sortino ratio"] == pytest.approx(0.005 * 252 / np.sqrt(0.0001 / 2 * 252))
     assert out["Hit rate (months up)"] == 1.0
+
+
+def trending(n=600):
+    """Five stocks with steady, different growth rates."""
+    days = np.arange(n)
+    return prices(**{name: 100 * np.exp(rate * days) for name, rate in zip("ABCDE", (0.002, 0.001, 0, -0.001, -0.002))})
+
+
+def test_luck_test_figure_matches_the_backtest_without_costs():
+    rng = np.random.default_rng(1)
+    close = prices(**{n: 100 * np.cumprod(1 + rng.normal(0, 0.02, 600)) for n in "ABCDE"})
+    scores = backtest.momentum(backtest.month_ends(close))
+    out = backtest.run(close, scores, 2, cost_bps=0)
+    total = np.prod(1 + out["returns"])
+    assert backtest.luck_test(close, scores, 2)["rule"] == pytest.approx(total ** (252 / len(out["returns"])) - 1)
+
+
+def test_luck_test_rates_a_rule_that_keeps_finding_the_best_stock():
+    close = trending()
+    scores = backtest.momentum(backtest.month_ends(close))
+    assert backtest.luck_test(close, scores, 1)["beaten"] > 0.99
+
+
+def test_luck_test_draws_only_stocks_the_rule_could_score():
+    close = trending()
+    scores = backtest.equal_weight(backtest.month_ends(close))
+    scores["A"] = np.nan  # the best stock is out of bounds for the rule and for the random picks
+    out = backtest.luck_test(close, scores, 4)
+    np.testing.assert_allclose(out["random"], out["rule"])
+    assert out["beaten"] == 0.5

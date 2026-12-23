@@ -44,6 +44,22 @@ def equal_weight(monthly):
 STRATEGIES = {"Momentum": momentum, "Mean reversion": mean_reversion, "Seasonality": seasonality}
 
 
+def _rebalances(close, scores, top, start):
+    """{trading day number: (picked columns, columns the rule could score)} for each rebalance."""
+    dates = close.index
+    signals = scores if start is None else scores[scores.index >= start]
+    out = {}
+    for date, row in signals.iterrows():
+        i = dates.get_loc(date) + 1
+        if i < len(dates):
+            eligible = row[close.loc[date].notna()].dropna()
+            picks = eligible.sort_values(ascending=False, kind="stable").head(top)
+            out[i] = (close.columns.get_indexer(picks.index), close.columns.get_indexer(eligible.index))
+    if not out:
+        raise ValueError("Not enough price history for this period.")
+    return out
+
+
 def run(close, scores, top, cost_bps=10.0, start=None):
     """Simulate holding the `top` highest scores, rebalanced monthly.
 
@@ -53,15 +69,7 @@ def run(close, scores, top, cost_bps=10.0, start=None):
     "since": the day they were bought}.
     """
     dates = close.index
-    signals = scores if start is None else scores[scores.index >= start]
-    trades = {}
-    for date, row in signals.iterrows():
-        i = dates.get_loc(date) + 1
-        if i < len(dates):
-            picks = row[close.loc[date].notna()].dropna().sort_values(ascending=False, kind="stable").head(top)
-            trades[i] = close.columns.get_indexer(picks.index)
-    if not trades:
-        raise ValueError("Not enough price history for this period.")
+    trades = {i: picks for i, (picks, _) in _rebalances(close, scores, top, start).items()}
     daily = close.ffill().pct_change(fill_method=None).fillna(0).to_numpy()
     held = np.zeros(close.shape[1])
     cash, equity, traded_total = 1.0, 1.0, 0.0
@@ -88,3 +96,30 @@ def run(close, scores, top, cost_bps=10.0, start=None):
     years = max(len(values) / 252, 1 / 12)
     return {"returns": pd.Series(values, index=dates[first:]), "turnover": traded_total / 2 / years,
             "holdings": picks, "since": since}
+
+
+def luck_test(close, scores, top, start=None, trials=1000, seed=0):
+    """Compare a rule with random picking, before trading costs.
+
+    Each trial holds as many stocks as the rule does, over the same months, drawn at random from the stocks the
+    rule could score that month. Costs are left out because random picks trade far more than most rules, which
+    would flatter the rule. Returns {"rule": annualized return, "random": one annualized return per trial,
+    "beaten": share of trials the rule did better than, counting a tie as half}.
+    """
+    trades = _rebalances(close, scores, top, start)
+    prices = close.ffill().to_numpy()
+    days = list(trades)
+    rng = np.random.default_rng(seed)
+    rule, random = 1.0, np.ones(trials)
+    for first, last in zip(days, days[1:] + [len(prices) - 1]):
+        picks, eligible = trades[first]
+        if not len(picks):
+            continue  # in cash, for the rule and the random picks alike
+        growth = prices[last] / prices[first]
+        rule *= growth[picks].mean()
+        drawn = rng.random((trials, len(eligible))).argsort(axis=1)[:, : len(picks)]
+        random *= growth[eligible][drawn].mean(axis=1)
+    years = max((len(prices) - days[0]) / 252, 1 / 12)
+    rule, random = rule ** (1 / years) - 1, random ** (1 / years) - 1
+    tied = np.isclose(random, rule)
+    return {"rule": float(rule), "random": random, "beaten": float(((random < rule) & ~tied).mean() + tied.mean() / 2)}
