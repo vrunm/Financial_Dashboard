@@ -1,4 +1,5 @@
-from utils.edgar import Filing, assign_periods, clean, html_to_text, split_items
+from utils import config
+from utils.edgar import FULL_DOCUMENT, Filing, assign_periods, clean, html_to_text, sections_20f, split_items
 
 
 def filing(form, date):
@@ -52,3 +53,33 @@ def test_split_items_tracks_parts_in_a_10q():
 def test_clean_collapses_whitespace_and_truncates():
     assert clean("a \n\n b\t c", 100) == "a b c"
     assert clean("abcdef", 3) == "abc"
+
+
+def test_assign_periods_treats_a_20f_as_an_annual_report():
+    out = assign_periods([filing("20-F", "2024-12-31"), filing("20-F", "2025-12-31")])
+    assert [(f.year, f.quarter) for f in out] == [(2024, 0), (2025, 0)]
+
+
+def twenty_f(business):
+    return ("Item 3. Key Information\nItem 4. Information on the Company\nItem 5. Operating Review\n"
+            "Item 3. Key Information\nA. Reserved\nD. Risk Factors\n" + "Risk. " * 2000 + "\n" + business +
+            "\nItem 5.A Operating Results\n" + "Results. " * 800 + "\nItem 5.B Liquidity\n" + "Cash. " * 800 +
+            "\nItem 6. Directors\nnames\n")
+
+
+def test_20f_sub_items_stay_in_their_item_and_risk_factors_start_at_3d():
+    business = "Item 4A History\n" + "Old. " * 700 + "\nItem 4B Business Overview\n" + "We sell. " * 700
+    sections = sections_20f(twenty_f(business), config.TWENTYF_ITEMS, 200_000, 600_000)
+    assert sections["Risk Factor"].startswith("D. Risk Factors Risk.")
+    assert "Old." in sections["Business"] and "We sell." in sections["Business"]
+    mda = sections["Management’s Discussion and Analysis of Financial Condition and Results of Operations"]
+    assert "Results." in mda and "Cash." in mda
+
+
+def test_a_20f_missing_one_main_item_is_read_whole_however_long_the_rest_is():
+    assert list(sections_20f(twenty_f(""), config.TWENTYF_ITEMS, 200_000, 600_000)) == [FULL_DOCUMENT]
+
+
+def test_a_20f_with_only_an_index_of_items_is_read_whole():
+    text = "Item 3. Key information see page 4\nItem 4. see page 9\n" + "Our annual report. " * 50
+    assert list(sections_20f(text, config.TWENTYF_ITEMS, 200_000, 600_000)) == [FULL_DOCUMENT]

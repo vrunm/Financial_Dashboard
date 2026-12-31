@@ -59,3 +59,8 @@ def test_answer_marks_each_citation_and_lists_sources_once():
     assert text == "Suppliers. [1] Again. [1]" and sources == [(cite.title, cite.cited_text)]
     block = sent["messages"][0]["content"][0]
     assert block["type"] == "search_result" and block["citations"] == {"enabled": True}
+
+
+def test_20f_filings_are_listed_without_any_10k():
+    listed = [Filing("20-F", "2024-12-31", "a", 2024), Filing("20-F", "2025-12-31", "b", 2025)]
+    assert [f.url for f in filings.usable(listed)] == ["b", "a"]

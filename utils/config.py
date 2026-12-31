@@ -73,6 +73,18 @@ TENK_ITEMS = {
     "Controls and Procedures": "9A",
 }
 
+# Section name -> 20-F item number. Names shared with the 10-K are reused on purpose.
+TWENTYF_ITEMS = {
+    "Risk Factor": "3",
+    "Business": "4",
+    "Management’s Discussion and Analysis of Financial Condition and Results of Operations": "5",
+    "Directors, Senior Management and Employees": "6",
+    "Major Shareholders and Related Party Transactions": "7",
+    "Financial Information and Legal Proceedings": "8",
+    "Quantitative and Qualitative Disclosures About Market Risk": "11",
+    "Controls and Procedures": "15",
+}
+
 # Section column name -> (part, item) for 10-Q. Names shared with the 10-K are reused on purpose.
 TENQ_ITEMS = {
     "Financial Statements": ("I", "1"),

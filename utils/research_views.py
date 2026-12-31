@@ -2,7 +2,7 @@
 import pandas as pd
 import streamlit as st
 
-from utils import events, export, filings, market, prices, textsearch, watchlist
+from utils import edgar, events, export, filings, market, prices, textsearch, watchlist
 from utils import fundamentals as fundamentals_module
 from utils.data import load_data
 from utils.filing_search_view import search_and_ask
@@ -135,7 +135,7 @@ def search_tab(df):
 
 def any_company_page():
     st.header("Research any company")
-    st.caption("Reads 10-K and 10-Q filings straight from SEC EDGAR. These get tone, changes and search, not the "
+    st.caption("Reads 10-K, 10-Q and 20-F filings straight from SEC EDGAR. These get tone, changes and search, not the "
                "model summaries, which exist only for the ten companies under Filing research.")
     picked = pick_any_company("any_company")
     if picked is None:
@@ -145,9 +145,9 @@ def any_company_page():
     if listed is None:
         return
     if not listed:
-        st.info("No 10-K or 10-Q filings were found. Companies that file 20-F or 40-F are not covered.")
+        st.info("No 10-K, 10-Q or 20-F filings were found. Companies that file 40-F are not covered.")
         return
-    annual = [f for f in listed if f.form == "10-K"]
+    annual = [f for f in listed if f.form in edgar.ANNUAL_FORMS]
     chosen = st.multiselect("Filings (up to 6)", listed, default=annual[:2], format_func=filings.label,
                             max_selections=6, key=f"any_filings_{cik}")
     if st.button("Load filings", type="primary"):
@@ -163,6 +163,9 @@ def any_company_page():
     if text.empty:
         st.info("No sections could be read from these filings. Their layout may differ from the usual one.")
         return
+    if edgar.FULL_DOCUMENT in set(text.Section):
+        st.info("Standard 20-F item headings were not found in at least one filing, so it is read as one "
+                "document. Parts filed as separate exhibits are not included, and a very long document is cut off.")
     ask_tab, change_tab, read_tab = st.tabs(["Search & ask", "Changes", "Read & tone"])
     with ask_tab:
         search_and_ask(text, "any")
