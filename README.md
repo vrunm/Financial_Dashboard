@@ -1,16 +1,22 @@
 # Financial Dashboard
 
-A dashboard for researching public companies. It reads SEC filings (10-K, 10-Q and 8-K) and adds market data, risk tools and portfolio analysis.
+**Research a company from its SEC filings, and check whether a stock-picking rule beat luck.**
 
-- **Filing research:** summaries of each filing section, a sentiment score by period, key topics and keywords, redlines between periods, and search that cites its sources.
-- **Any US company:** load its 10-K and 10-Q filings from EDGAR, compare periods, and search them by words and meaning, with optional cited answers.
-- **All SEC filings:** find which filings, from any company, mention a word or phrase.
-- **Market tools:** prices, annual, quarterly and trailing financials, valuation, options, ownership, a screener, macro data and portfolio risk.
-- **Strategy lab:** backtests of momentum, mean reversion and seasonality rules.
-- **Markets outside the US:** prices for DAX, FTSE 100, Straits Times and KOSPI 200 companies.
-- **Outputs:** a watchlist with alerts, PDF and Excel reports, and a small read-only API.
+[**Live app**](https://vrunm-financial-dashboard-app-05vytr.streamlit.app/) (it may need a moment to wake up)
 
-Live app: [Financial Dashboard](https://vrunm-financial-dashboard-app-05vytr.streamlit.app/)
+![Momentum on the DAX against 1,000 random portfolios](skill-or-luck.png)
+
+- **See what changed:** compare filings between periods, for ten large companies out of the box and any other 10-K, 10-Q or 20-F filer loaded from the SEC.
+- **Search filings:** find which filings, from any SEC filer, mention a word or phrase.
+- **Skill or luck?:** compare a monthly stock-picking rule with 1,000 random portfolios.
+- **Free data:** no paid feeds, and no API keys for any of the above.
+
+```bash
+git clone https://github.com/vrunm/Financial_Dashboard.git
+cd Financial_Dashboard
+pip install -r requirements.txt
+SEC_USER_AGENT="Your Name your@email.com" streamlit run app.py
+```
 
 ## **Contents**
 - [At a glance](#at-a-glance)
@@ -38,7 +44,7 @@ Live app: [Financial Dashboard](https://vrunm-financial-dashboard-app-05vytr.str
 | --- | --- |
 | 10-K summaries and sentiment | Ten companies (below), fiscal 2017-2021. Alphabet has no 2017 filing |
 | 10-Q summaries and sentiment | AbbVie, Merck and Pfizer, 2017 Q1 to 2025 Q3; Alphabet, 2017 Q1 to 2022 Q1 |
-| Filing text, changes and search | Any company that files 10-K and 10-Q reports, loaded on request |
+| Filing text, changes and search | Any company that files 10-K, 10-Q or 20-F reports, loaded on request |
 | Search across all filings | Every SEC filer, filings since 2001 |
 | Backtests | The ten companies plus US tickers you add, DAX, FTSE 100, Straits Times and KOSPI 200 |
 | Company events, financials, valuation, options, ownership, news, reports | Any US-listed company the data source covers |
@@ -65,12 +71,12 @@ Reads the processed CSVs in `datasets/`. Summaries come from `sshleifer/distilba
 - **Search:** passages from the stored filing text, matched by words (BM25) and by meaning, each with company, filing, period and section, with your words marked.
 
 ### Research any company
-For any company that files 10-K and 10-Q reports with the SEC. Pick up to six filings from the last four years and the app reads them from EDGAR.
+For any company that files 10-K, 10-Q or 20-F reports with the SEC (20-F is the annual report of many foreign companies). Pick up to six filings from the last four years and the app reads them from EDGAR.
 - **Search & ask:** passages matched by words and by meaning (`minishlab/potion-base-8M`, about 30 MB, downloaded on first use).
 - **Changes:** the same period-to-period comparison as under Filing research, over whole sections. Very long sections list the added and removed sentences.
 - **Read & tone:** each section's text and its word-list tone score.
 
-Exhibits and financial statements are skipped. There are no model summaries for these companies. EDGAR refuses filing downloads without a contact in `SEC_USER_AGENT`.
+Exhibits and financial statements are skipped. A 20-F without standard item headings is read as one document, financial statements included. 40-F filings are not covered, and financials and valuation do not cover 20-F figures. There are no model summaries for these companies. EDGAR refuses filing downloads without a contact in `SEC_USER_AGENT`.
 
 **Written answers (off by default).** Claude can answer a question from the retrieved passages and cite each one. Every question is billed to your Anthropic API key, typically a few US cents. Set these in `.streamlit/secrets.toml` or as environment variables:
 ```toml
@@ -261,7 +267,7 @@ Both scripts skip filings already processed, so they can be stopped and run agai
 - Model outputs (summaries, sentiment, tone) are aids to reading, not audited figures. Summaries can contain statements that are not in the filing, so check anything important against the source.
 - Most filing text is cut to 6,000 characters per section, so long sections are summarized, compared and searched in part. Research any company reads whole sections.
 - Written answers use Claude Opus 5.6, which needs 30-day data retention on the Anthropic account. Server-side refusal fallbacks are on.
-- Companies outside the US have price data and backtests only. Filing research, financials, valuation, the screener, news, ownership and options pages do not have pickers for them.
+- The non-US price lists have price data and backtests only, apart from 20-F filings under Research any company. Filing research, financials, valuation, the screener, news, ownership and options pages do not have pickers for them.
 - Free sources do not provide call transcripts, an economic release calendar, real-time ticks or broker research.
 - A hosted app may lose the watchlist on restart.
 
