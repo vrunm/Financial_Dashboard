@@ -53,7 +53,8 @@ def test_only_the_paper_endpoint_is_used_and_orders_are_not_retried(monkeypatch)
 def open_page():
     at = AppTest.from_file(APP, default_timeout=60)
     at.run()
-    next(r for r in at.radio if r.label == "Area").set_value("Paper trading").run()
+    next(r for r in at.radio if r.label == "Section").set_value("Portfolio & strategy").run()
+    next(r for r in at.radio if r.label == "Page").set_value("Paper trading").run()
     return at
 
 
