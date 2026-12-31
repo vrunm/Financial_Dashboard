@@ -11,7 +11,7 @@ def page(beaten):
 
 
 @pytest.mark.parametrize("beaten, short_of_bar", [(0.97, False), (0.6, True)])
-def test_the_skill_or_luck_section_renders(beaten, short_of_bar):
+def test_the_random_portfolio_section_renders(beaten, short_of_bar):
     at = AppTest.from_function(page, args=(beaten,)).run(timeout=30)
     assert not at.exception
     assert [m.value for m in at.metric] == ["12.0%", "10.0%", f"{beaten:.0%}"]

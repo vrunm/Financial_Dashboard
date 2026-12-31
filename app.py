@@ -7,6 +7,7 @@ from utils.extra_views import assets_page, macro_page, options_page, portfolio_l
 from utils.fulltext_view import search_all_page
 from utils.functions import display_summary, keyword_bar_chart, sentiment_heatmap, sentiment_trend_chart
 from utils.market_views import financials_page, news_page, portfolio_page, prices_page, rates_page
+from utils.overview_view import overview_page
 from utils.paper_view import paper_page
 from utils.prices import fetch_quotes
 from utils.research_views import (
@@ -147,6 +148,7 @@ def filings_page():
 
 # Only the chosen area runs, so opening the app does not call every data source.
 AREAS = {
+    "Company overview": overview_page,
     "Filing research": filings_page,
     "Research any company": any_company_page,
     "Search all filings": search_all_page,
@@ -169,12 +171,25 @@ AREAS = {
 }
 
 
+# Menu section -> its pages, in the order shown. The first page of the first section is the landing page.
+SECTIONS = {
+    "Company": ["Company overview", "Financials & valuation", "News & estimates", "Ownership & short interest",
+                "Reports & export"],
+    "Filings": ["Filing research", "Research any company", "Search all filings", "Company events"],
+    "Markets": ["Price history", "Indices, FX, commodities, crypto", "Macro & calendars", "Bonds & rates", "Options"],
+    "Portfolio & strategy": ["Portfolio & risk", "Portfolio lab", "Strategy lab", "Screener", "Watchlist & alerts",
+                             "Paper trading"],
+}
+
+
 def app():
     st.markdown(STYLE, unsafe_allow_html=True)
     st.title("Financial Dashboard")
     st.sidebar.title("Menu")
-    area = st.sidebar.radio("Area", list(AREAS))
-    price_strip()
+    section = st.sidebar.radio("Section", list(SECTIONS))
+    area = st.sidebar.radio("Page", SECTIONS[section], key=f"page_{section}")
+    if area != "Company overview":  # it shows its own company's price
+        price_strip()
     AREAS[area]()
 
 

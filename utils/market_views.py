@@ -3,7 +3,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from utils import fundamentals, market, prices, rates, risk, screener, universe
+from utils import export, fundamentals, market, prices, rates, risk, screener, universe
 from utils.config import COMPANIES, INDICES, TICKERS
 from utils.world import COMPANIES_ABROAD, currency
 
@@ -238,6 +238,14 @@ def peer_view(company, ticker, cik):
     with st.spinner("Loading companies"):
         table = screener.peer_table(group[:PEER_LIMIT])
     st.dataframe(table, width="stretch")
+    stats = screener.peer_stats(table)
+    st.markdown("**Peer statistics**")
+    st.dataframe(stats, width="stretch")
+    st.caption("Across the companies shown, the selected one included. Missing and negative multiples are left "
+               "out; negative free cash flow yields are kept.")
+    st.download_button("Download comparison (Excel)", export.to_excel({"Peers": table, "Statistics": stats}),
+                       file_name=f"{ticker}_peers.xlsx",
+                       mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     st.caption("Each company's latest twelve reported months against today's market cap. Blank means not "
                "available. Periods end on different dates. The group is kept for this session only.")
 

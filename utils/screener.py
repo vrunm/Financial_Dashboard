@@ -104,3 +104,17 @@ def apply_filters(table, rules):
         if high is not None:
             keep &= table[column] <= high
     return table[keep]
+
+
+def peer_stats(table):
+    """High, mean, median and low of each multiple. Negative and zero multiples are left out, since they do not
+    compare. A yield can be negative and still compare, so it keeps every value."""
+    out = {}
+    for column in fundamentals.multiples({}, None):
+        if column not in table:
+            continue
+        values = pd.to_numeric(table[column], errors="coerce").dropna()
+        if not column.startswith("FCF yield"):
+            values = values[values > 0]
+        out[column] = [values.max(), values.mean(), values.median(), values.min()]
+    return pd.DataFrame(out, index=["High", "Mean", "Median", "Low"])
