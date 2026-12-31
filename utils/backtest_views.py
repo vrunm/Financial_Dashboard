@@ -74,7 +74,7 @@ def backtest_page():
 
 
 def show_luck(rule, luck):
-    st.subheader("Skill or luck?")
+    st.subheader("Random-portfolio test")
     left, middle, right = st.columns(3)
     left.metric(f"{rule}, a year before costs", percent(luck["rule"]))
     middle.metric("Typical random pick", percent(float(np.median(luck["random"]))))

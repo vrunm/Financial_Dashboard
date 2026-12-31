@@ -1,15 +1,28 @@
 # Financial Dashboard
 
-**Research a company from its SEC filings, and check whether a stock-picking rule beat luck.**
+**Company research, market data and portfolio analytics in one workspace.**
 
-[**Live app**](https://vrunm-financial-dashboard-app-05vytr.streamlit.app/) (it may need a moment to wake up)
+[**Live app**](https://vrunm-financial-dashboard-app-05vytr.streamlit.app/) · [Features](#features) · [API](#api) · [Running it](#running-it)
 
-![Momentum on the DAX against 1,000 random portfolios](skill-or-luck.png)
+![Backtest results for a DAX strategy, compared with an equal-weight holding and the index](dashboard-backtest.png)
 
-- **See what changed:** compare filings between periods, for ten large companies out of the box and any other 10-K, 10-Q or 20-F filer loaded from the SEC.
-- **Search filings:** find which filings, from any SEC filer, mention a word or phrase.
-- **Skill or luck?:** compare a monthly stock-picking rule with 1,000 random portfolios.
-- **Free data:** no paid feeds, and no API keys for any of the above.
+<sub>Example: momentum on today's DAX members, 2022 to 2026. Using today's members flatters past results (survivorship bias).</sub>
+
+## **Overview**
+
+Financial Dashboard brings SEC filings, financial statements, market data and risk analysis together, built on public data sources.
+
+| Capability | What it does |
+| --- | --- |
+| **Company overview** | Shows price, valuation, latest results, a one-year chart and recent filings on one page. |
+| **Filing research** | Compares 10-K, 10-Q and 20-F filings across periods and searches them with cited passages. |
+| **Full-text filing search** | Finds every SEC filer that mentions a word or phrase. |
+| **Financials and valuation** | Presents statements, ratios, peer multiples with high, mean, median and low, and a discounted cash flow model. |
+| **Portfolio and risk** | Measures returns, drawdown, value at risk, factor exposure and historical stress scenarios. |
+| **Strategy backtesting** | Tests monthly stock-selection rules against benchmarks and 1,000 random portfolios. |
+| **Monitoring and reporting** | Tracks a watchlist and exports PDF briefs and Excel workbooks. |
+
+## **Quick start**
 
 ```bash
 git clone https://github.com/vrunm/Financial_Dashboard.git
@@ -54,7 +67,10 @@ SEC_USER_AGENT="Your Name your@email.com" streamlit run app.py
 The ten companies with filing research: AbbVie, Pfizer, Merck (pharmaceutical); Alphabet, Meta, Microsoft (technology); Costco (retail); Mastercard (financial services); Coca-Cola, PepsiCo (food and beverages).
 
 ## **Features**
-A strip at the top of every page shows the ten companies' latest share price and daily change. It refreshes every minute. Pick an area in the sidebar. Only the chosen area loads its data.
+A strip at the top of every page except Company overview shows the ten companies' latest share price and daily change. It refreshes every minute. The sidebar groups pages into Company, Filings, Markets, and Portfolio & strategy. Only the chosen page loads its data.
+
+### Company overview
+The landing page. For any US-listed company it shows share price, market cap, P/E and EV/EBITDA, the latest revenue, net income, free cash flow and net margin, a one-year price chart and the most recent filings with links. Each source is named with its date, and one that fails does not hide the others.
 
 ### Filing research
 Reads the processed CSVs in `datasets/`. Summaries come from `sshleifer/distilbart-cnn-12-6`, sentiment from `distilbert-base-uncased-finetuned-sst-2-english` run on each summary, and keywords from RAKE. It has six tabs:
@@ -121,7 +137,7 @@ Figures from XBRL data for companies that report under US GAAP tags: up to six f
 - **Statements:** income statement, balance sheet and cash flow lines, with CSV download.
 - **Ratios:** gross, operating, net and free cash flow margins, return on assets and equity, current ratio, debt to equity, interest coverage and revenue growth, with charts.
 - **Valuation:** market cap, P/E, EV/EBITDA, price to sales and book, EV to sales and free cash flow yield, using today's market value and the trailing twelve months (the last fiscal year if those are not available). Includes a two-stage discounted cash flow where you set growth, discount rate, terminal growth and years.
-- **Peer valuation:** the same multiples side by side for the selected company, any tickers you add and, optionally, the ten companies (up to 20 in all). Companies that cannot be valued say why.
+- **Peer valuation:** the same multiples side by side for the selected company, any tickers you add and, optionally, the ten companies (up to 20 in all). Companies that cannot be valued say why. High, mean, median and low are shown below the table, leaving out missing and negative multiples (negative free cash flow yields are kept), and the comparison downloads as Excel.
 
 ### Portfolio & risk
 Pick holdings from the ten companies and enter weights. Shows total and annualized return, volatility, Sharpe and Sortino ratios, monthly hit rate, beta, maximum drawdown, one-day 95% value at risk and expected shortfall, each next to the S&P 500, with a growth chart and a correlation table. Weights are treated as rebalanced daily, with no fees or taxes.
@@ -164,7 +180,7 @@ Backtests three monthly rules on the ten companies (plus US tickers you add), DA
 
 The chosen number of stocks is bought in equal amounts at the close after each month-end signal, with a trading cost you set. Results show return, volatility, Sharpe, Sortino, max drawdown, monthly hit rate, turnover and beta, next to an equal-weight holding of the same list and the market index. The lists are today's members, so results are flattered by survivorship bias.
 
-**Skill or luck?** compares the rule with 1,000 random portfolios that hold as many stocks over the same months, drawn from the stocks the rule could choose from. It shows the share of them the rule beat, on annualized return before trading costs. Costs are left out because random picks trade far more, which would flatter the rule. It does not look at risk, or correct for survivorship bias or for trying many settings.
+**Random-portfolio test** compares the rule with 1,000 random portfolios that hold as many stocks over the same months, drawn from the stocks the rule could choose from. It shows the share of them the rule beat, on annualized return before trading costs. Costs are left out because random picks trade far more, which would flatter the rule. It does not look at risk, or correct for survivorship bias or for trying many settings.
 
 ### Reports & export
 For one company: a PDF brief (price, latest filing sentiment and summaries, key financials, alerts) and an Excel workbook (statements, ratios, filing summaries).
